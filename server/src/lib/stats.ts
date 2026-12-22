@@ -1,12 +1,14 @@
 import type { Citation, Page } from './providers/types';
 import type { Mention } from './mentions';
 import type { Sentiment } from './classifier';
-import { belongsTo, hostOf, siteKind, type SiteKind } from './urls';
+import { belongsToAny, hostOf, siteKind, sitesOf, type SiteKind } from './urls';
 
 export interface BrandRow {
   id: string;
   name: string;
   website?: string | null;
+  /** Other domains the brand owns, such as a second address for the same site. */
+  domains?: string[] | null;
   kind?: string | null;
   isOwn: boolean;
 }
@@ -113,8 +115,8 @@ export interface SiteStats {
 /** Only answers that could search the web count here, so other models don't water it down. */
 export function siteStats(answers: AnswerRow[], brands: BrandRow[]) {
   const own = brands.find((b) => b.isOwn);
-  const ownSite = hostOf(own?.website);
-  const rivals = brands.filter((b) => !b.isOwn).map((b) => hostOf(b.website));
+  const ownSites = sitesOf(own);
+  const rivals = brands.filter((b) => !b.isOwn).flatMap(sitesOf);
   const searchable = answers.filter((a) => a.webSearch);
   const sites = new Map<string, { hits: AnswerRow[]; pages: Map<string, { title?: string; answers: number }> }>();
   for (const a of searchable) {
@@ -134,7 +136,7 @@ export function siteStats(answers: AnswerRow[], brands: BrandRow[]) {
   }
   const rows: SiteStats[] = [...sites.entries()].map(([host, { hits, pages }]) => ({
     host,
-    kind: siteKind(host, ownSite, rivals),
+    kind: siteKind(host, ownSites, rivals),
     answers: hits.length,
     rate: hits.length / searchable.length,
     ownNamed: own ? hits.filter((a) => names(a, own.id)).length / hits.length : 0,
@@ -147,13 +149,13 @@ export function siteStats(answers: AnswerRow[], brands: BrandRow[]) {
   const ownCited = searchable.filter((a) =>
     (a.citations ?? []).some((c) => {
       const host = hostOf(c.url);
-      return !!host && belongsTo(host, ownSite);
+      return !!host && belongsToAny(host, ownSites);
     })
   ).length;
   return {
     answers: searchable.length,
     searched: searchable.filter((a) => a.searches > 0).length,
-    ownRate: ownSite ? share(ownCited, searchable.length) : null,
+    ownRate: ownSites.length ? share(ownCited, searchable.length) : null,
     sites: rows,
   };
 }
@@ -178,10 +180,10 @@ export function untrackedNames(answers: AnswerRow[], brands: BrandRow[]) {
  * Only answers saved with search details count, so older answers do not read as "nothing found".
  */
 export function searchStats(answers: AnswerRow[], brands: BrandRow[]) {
-  const ownSite = hostOf(brands.find((b) => b.isOwn)?.website);
+  const ownSites = sitesOf(brands.find((b) => b.isOwn));
   const isOwn = (url: string) => {
     const host = hostOf(url);
-    return !!host && belongsTo(host, ownSite);
+    return !!host && belongsToAny(host, ownSites);
   };
   const detailed = answers.filter((a) => a.webSearch && ((a.queries?.length ?? 0) > 0 || (a.found?.length ?? 0) > 0));
   const queries = new Map<string, { query: string; answers: number }>();
@@ -222,11 +224,76 @@ export function searchStats(answers: AnswerRow[], brands: BrandRow[]) {
   const top = <T extends { answers: number }>(rows: Map<string, T>, limit: number) => [...rows.values()].sort((a, b) => b.answers - a.answers).slice(0, limit);
   return {
     answers: detailed.length,
-    hasOwnSite: !!ownSite,
+    hasOwnSite: ownSites.length > 0,
     ownFound,
     ownCited,
     queries: top(queries, 50),
     passedOver: top(passedOver, 50),
     quotes: top(quotes, 20),
   };
+}
+
+export interface GapSite {
+  host: string;
+  kind: SiteKind;
+  /** Answers that cite the site. */
+  answers: number;
+  /** Of those, the answers that name a competitor and leave your brand out. */
+  missing: number;
+  rivals: { name: string; answers: number }[];
+  pages: { url: string; title?: string; answers: number }[];
+}
+
+/**
+ * Sites the models lean on in answers that name a competitor but not you.
+ * This reads the answers, not the cited page, so it shows where to look, not what the page says.
+ * Your own and your competitors' sites are left out, because you cannot earn a mention there.
+ */
+export function gapStats(answers: AnswerRow[], brands: BrandRow[]) {
+  const own = brands.find((b) => b.isOwn);
+  const rivals = brands.filter((b) => !b.isOwn);
+  const searchable = answers.filter((a) => a.webSearch);
+  if (!own || !rivals.length) return { answers: searchable.length, missing: 0, sites: [] as GapSite[] };
+  const ownSites = sitesOf(own);
+  const rivalSites = rivals.flatMap(sitesOf);
+  const sites = new Map<string, { kind: SiteKind; answers: number; missing: number; rivals: Map<string, number>; pages: Map<string, { title?: string; answers: number }> }>();
+  let missing = 0;
+  for (const a of searchable) {
+    const named = rivals.filter((r) => names(a, r.id));
+    const gap = named.length > 0 && !names(a, own.id);
+    if (gap) missing += 1;
+    const pages = new Map((a.citations ?? []).map((c) => [c.url, c.title]));
+    const hosts = new Set<string>();
+    for (const [url, title] of pages) {
+      const host = hostOf(url);
+      if (!host) continue;
+      const kind = siteKind(host, ownSites, rivalSites);
+      if (kind === 'Yours' || kind === 'Competitor') continue;
+      if (!sites.has(host)) sites.set(host, { kind, answers: 0, missing: 0, rivals: new Map(), pages: new Map() });
+      hosts.add(host);
+      if (!gap) continue;
+      const page = sites.get(host)!.pages.get(url) ?? { title, answers: 0 };
+      page.answers += 1;
+      sites.get(host)!.pages.set(url, page);
+    }
+    for (const host of hosts) {
+      const site = sites.get(host)!;
+      site.answers += 1;
+      if (!gap) continue;
+      site.missing += 1;
+      for (const r of named) site.rivals.set(r.name, (site.rivals.get(r.name) ?? 0) + 1);
+    }
+  }
+  const rows: GapSite[] = [...sites.entries()]
+    .filter(([, s]) => s.missing > 0)
+    .map(([host, s]) => ({
+      host,
+      kind: s.kind,
+      answers: s.answers,
+      missing: s.missing,
+      rivals: [...s.rivals.entries()].map(([name, n]) => ({ name, answers: n })).sort((a, b) => b.answers - a.answers || a.name.localeCompare(b.name)),
+      pages: [...s.pages.entries()].map(([url, p]) => ({ url, ...p })).sort((a, b) => b.answers - a.answers).slice(0, 20),
+    }))
+    .sort((a, b) => b.missing - a.missing || b.missing / b.answers - a.missing / a.answers || a.host.localeCompare(b.host));
+  return { answers: searchable.length, missing, sites: rows.slice(0, 50) };
 }

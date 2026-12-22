@@ -30,6 +30,7 @@ export const BrandDialog = ({ brand, preset, onClose }: { brand?: Brand; preset?
   const start = { ...preset, ...brand };
   const [name, setName] = useState(start.name ?? '');
   const [website, setWebsite] = useState(start.website ?? '');
+  const [domains, setDomains] = useState((start.domains ?? []).join(', '));
   const [kind, setKind] = useState(start.kind ?? 'Headless');
   const [aliases, setAliases] = useState((start.aliases ?? []).join(', '));
   const [ignore, setIgnore] = useState((start.ignorePhrases ?? []).join(', '));
@@ -38,7 +39,7 @@ export const BrandDialog = ({ brand, preset, onClose }: { brand?: Brand; preset?
 
   const submit = async () => {
     setBusy(true);
-    const body = { name, website, kind, aliases: split(aliases), ignorePhrases: split(ignore), caseSensitive };
+    const body = { name, website, domains: split(domains), kind, aliases: split(aliases), ignorePhrases: split(ignore), caseSensitive };
     const ok = brand
       ? await save('put', `/brands/${brand.id}`, body, `${name} saved. Your saved answers were counted again.`)
       : await save('post', '/brands', body, `${name} added. Your saved answers were checked for it too.`);
@@ -54,6 +55,7 @@ export const BrandDialog = ({ brand, preset, onClose }: { brand?: Brand; preset?
           <Flex direction="column" alignItems="stretch" gap={4}>
             <Field.Root name="name" required><Field.Label>Name</Field.Label><TextInput value={name} onChange={(e: ChangeEvent<any>) => setName(e.target.value)} /></Field.Root>
             <Field.Root name="website" hint="Used to tell whose site a cited page is on"><Field.Label>Website</Field.Label><TextInput value={website} onChange={(e: ChangeEvent<any>) => setWebsite(e.target.value)} placeholder="example.com" /><Field.Hint /></Field.Root>
+            <Field.Root name="domains" hint="Other addresses for the same brand, separated with commas. Pages on them count as this brand's too."><Field.Label>Other domains</Field.Label><TextInput value={domains} onChange={(e: ChangeEvent<any>) => setDomains(e.target.value)} placeholder="example.org, example.dev" /><Field.Hint /></Field.Root>
             {!brand?.isOwn && (
               <Field.Root name="kind"><Field.Label>Kind</Field.Label>
                 <SingleSelect value={kind} onChange={(v: string | number) => setKind(String(v))}>
@@ -110,7 +112,7 @@ export const Competitors = () => {
                   const total = b.tone.positive + b.tone.neutral + b.tone.negative;
                   return (
                     <tr key={b.id}>
-                      <td><b>{b.name}</b>{b.isOwn && <You>You</You>}<br /><Muted>{b.website}</Muted></td>
+                      <td><b>{b.name}</b>{b.isOwn && <You>You</You>}<br /><Muted>{[b.website, ...(b.domains ?? [])].filter(Boolean).join(', ')}</Muted></td>
                       <td><Tag>{b.kind}</Tag></td>
                       <td className="n" title={b.range ? `Likely between ${percent(b.range[0])} and ${percent(b.range[1])}` : undefined}><b>{percent(b.visibility)}</b></td>
                       <td className="n"><Change value={b.change} plain={!b.isOwn} /></td>

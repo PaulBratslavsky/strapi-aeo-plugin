@@ -25,6 +25,9 @@
     "website": {
       "type": "string"
     },
+    "domains": {
+      "type": "json"
+    },
     "kind": {
       "type": "string",
       "default": "Headless"

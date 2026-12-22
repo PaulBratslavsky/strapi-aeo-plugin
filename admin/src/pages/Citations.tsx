@@ -53,6 +53,7 @@ export const Citations = () => {
   const [open, setOpen] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [all, setAll] = useState(false);
+  const [gap, setGap] = useState<string | null>(null);
   const { data, error } = useApi<CitationsData>(`/citations?${query}&v=${version}`);
   if (error && !data) return <LoadError message={error} />;
   const found = (data?.sites ?? []).filter((s) => !search || s.host.includes(search.toLowerCase()) || s.pages.some((p) => p.url.toLowerCase().includes(search.toLowerCase())));
@@ -100,6 +101,35 @@ export const Citations = () => {
           </Scroll>
           {!rows.length && <Muted>No site or page matches.</Muted>}
           {rows.length < found.length && <Flex justifyContent="center" paddingTop={4}><Button variant="tertiary" onClick={() => setAll(true)}>Show all {found.length}</Button></Flex>}
+        </Card>
+      )}
+      {data && data.gaps.sites.length > 0 && (
+        <Card
+          title="Sites cited where you are left out"
+          note={`${count(data.gaps.missing, 'answer')} of ${data.gaps.answers} named a competitor and not you. These are the outside sites those answers cited. Getting mentioned on them is a way in. This is read from the answers, not from the pages themselves.`}
+          action={<Button variant="tertiary" startIcon={<Download />} onClick={() => downloadCsv('aeo-gaps.csv', [['Site', 'Kind', 'Page', 'Answers without you citing the page', 'Answers without you citing the site', 'Answers citing the site', 'Competitors named'], ...data.gaps.sites.flatMap((s) => s.pages.map((p) => [s.host, s.kind, p.url, p.answers, s.missing, s.answers, s.rivals.map((r) => r.name).join('; ')]))])}>Export</Button>}
+        >
+          <Scroll>
+            <DataTable>
+              <thead><tr><th scope="col">Site</th><th scope="col">Kind</th><th scope="col">Competitors named instead</th><th scope="col" className="n">Answers without you</th><th scope="col" className="n">Answers citing it</th></tr></thead>
+              <tbody>
+                {data.gaps.sites.map((s) => (
+                  <Fragment key={s.host}>
+                    <tr>
+                      <td><Toggle type="button" aria-expanded={gap === s.host} onClick={() => setGap(gap === s.host ? null : s.host)}>{gap === s.host ? '▾' : '▸'} {s.host}</Toggle></td>
+                      <td><Tag>{s.kind}</Tag></td>
+                      <td>{s.rivals.slice(0, 3).map((r) => `${r.name} (${r.answers})`).join(', ')}</td>
+                      <td className="n">{s.missing}</td>
+                      <td className="n">{s.answers}</td>
+                    </tr>
+                    {gap === s.host && (
+                      <tr><td colSpan={5}><Pages>{s.pages.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noopener noreferrer nofollow">{p.title || p.url}</a><Muted>{count(p.answers, 'answer')}</Muted></li>)}</Pages></td></tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </DataTable>
+          </Scroll>
         </Card>
       )}
       {data && data.answers > 0 && !data.search.answers && (

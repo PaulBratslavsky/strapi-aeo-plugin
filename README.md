@@ -118,6 +118,12 @@ Everything except brands, prompts, API keys and demo mode is set in `config/plug
 
 Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, who may start runs that cost money, and who may manage API keys and demo mode.
 
+## Sites where you are left out
+
+The **Citations** page and the report list the outside sites cited in answers that name a competitor and not you, with the competitors named and the pages cited. A mention on one of those sites is a way into such answers. This is read from the answers. The plugin does not open the cited pages, so it can't tell you what a page says.
+
+Your own site and your competitors' sites are left out of this list. If a brand uses more than one address, add the others under **Other domains** when you edit the brand, so its pages are not counted as outside sites.
+
 ## Search details
 
 For Claude and OpenAI, each answer is saved with more than its cited pages:
