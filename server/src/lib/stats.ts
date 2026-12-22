@@ -200,7 +200,8 @@ export function searchStats(answers: AnswerRow[], brands: BrandRow[]) {
     const cited = new Set((a.citations ?? []).map((c) => c.url));
     const mine = (a.found ?? []).filter((p) => isOwn(p.url));
     if (mine.length) ownFound += 1;
-    if ([...cited].some(isOwn)) ownCited += 1;
+    // Counted among the answers that found a page, so the two numbers can be read together.
+    if (mine.length && [...cited].some(isOwn)) ownCited += 1;
     for (const page of mine) {
       if (cited.has(page.url)) continue;
       const entry = passedOver.get(page.url) ?? { ...page, answers: 0 };
