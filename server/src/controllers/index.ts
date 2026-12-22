@@ -38,6 +38,12 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => ({
     await service(strapi, 'catalog').deleteBrand(ctx.params.id);
     ctx.body = { ok: true };
   },
+  async exportSetup(ctx: any) {
+    ctx.body = await service(strapi, 'catalog').exportSetup();
+  },
+  async importSetup(ctx: any) {
+    ctx.body = await service(strapi, 'catalog').importSetup(ctx.request.body);
+  },
   async createPrompts(ctx: any) {
     ctx.body = await service(strapi, 'catalog').createPrompts(ctx.request.body?.prompts);
   },

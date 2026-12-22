@@ -3,6 +3,7 @@ import { errors } from '@strapi/utils';
 
 import type { PluginConfig } from '../config';
 import { findMentions } from '../lib/mentions';
+import { FORMAT, VERSION, readTransfer } from '../lib/transfer';
 import { hostOf } from '../lib/urls';
 import { UID } from '../pluginId';
 import { SEED_BRANDS, SEED_PROMPTS } from '../seed';
@@ -26,6 +27,16 @@ const list = (value: unknown, label: string): string[] => {
   if (value == null) return [];
   if (!Array.isArray(value) || value.some((v) => typeof v !== 'string')) throw new ValidationError(`${label} must be a list of text`);
   return [...new Set(value.map((v: string) => v.trim()).filter(Boolean))].slice(0, 50).map((v) => v.slice(0, 100));
+};
+
+/** Says which item in an import file is wrong. */
+const checked = async <T>(name: string, check: () => T | Promise<T>): Promise<T> => {
+  try {
+    return await check();
+  } catch (error) {
+    if (error instanceof ValidationError) throw new ValidationError(`"${name.trim().slice(0, 60)}": ${error.message}. Nothing was imported.`);
+    throw error;
+  }
 };
 
 const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
@@ -157,6 +168,48 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
       if (!(await docs(UID.prompt).findOne({ documentId: id }))) throw new NotFoundError('Prompt not found');
       await docs(UID.prompt).delete({ documentId: id });
       await rows(UID.answer).deleteMany({ where: { promptId: id } });
+    },
+
+    /** Brands and prompts to move to another Strapi. No answers and no API keys. */
+    async exportSetup() {
+      const [brands, prompts] = await Promise.all([this.brands(), this.prompts()]);
+      return {
+        format: FORMAT,
+        version: VERSION,
+        exportedAt: new Date().toISOString(),
+        brands: brands.map(({ id, ...brand }) => brand),
+        prompts: prompts.map(({ text, topic, active }) => ({ text, topic, active })),
+      };
+    },
+
+    /** Adds what is new and updates what matches. Never deletes, and never changes which brand is yours. */
+    async importSetup(input: unknown) {
+      const file = readTransfer(input);
+      const result = { brands: { added: 0, updated: 0 }, prompts: { added: 0, updated: 0 }, addedAsCompetitor: null as string | null };
+      await strapi.db.transaction(async () => {
+        const brandIds = new Map((await this.brands()).map((b) => [b.name.toLowerCase(), b.id]));
+        for (const item of file.brands) {
+          const id = brandIds.get(item.name.trim().toLowerCase());
+          const data = await checked(item.name, () => this.cleanBrand(item, id));
+          if (id) await docs(UID.brand).update({ documentId: id, data });
+          else {
+            await docs(UID.brand).create({ data: { ...data, isOwn: false } });
+            if (item.isOwn) result.addedAsCompetitor = data.name;
+          }
+          result.brands[id ? 'updated' : 'added'] += 1;
+        }
+        const promptIds = new Map((await this.prompts()).map((p) => [p.text.trim().toLowerCase(), p.id]));
+        for (const item of file.prompts) {
+          const id = promptIds.get(item.text.trim().toLowerCase());
+          const { text, topic, active } = await checked(item.text, () => this.cleanPrompt(item));
+          // The saved wording stays, because its answers belong to it.
+          if (id) await docs(UID.prompt).update({ documentId: id, data: { topic, active } });
+          else await docs(UID.prompt).create({ data: { text, topic, active } });
+          result.prompts[id ? 'updated' : 'added'] += 1;
+        }
+      });
+      if (file.brands.length) await this.recount();
+      return result;
     },
 
     async seed() {
