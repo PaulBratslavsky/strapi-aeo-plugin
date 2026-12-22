@@ -43,6 +43,7 @@ $RECYCLE.BIN/
 *.dat
 *.dmg
 *.gz
+*.tgz
 *.iso
 *.jar
 *.rar
