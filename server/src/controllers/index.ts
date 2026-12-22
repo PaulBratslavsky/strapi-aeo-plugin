@@ -70,4 +70,16 @@ const runs = ({ strapi }: { strapi: Core.Strapi }) => ({
   },
 });
 
-export default { report, catalog, runs };
+const keys = ({ strapi }: { strapi: Core.Strapi }) => ({
+  async list(ctx: any) {
+    ctx.body = await service(strapi, 'keys').list();
+  },
+  async save(ctx: any) {
+    ctx.body = await service(strapi, 'keys').save(ctx.params.provider, ctx.request.body?.apiKey);
+  },
+  async remove(ctx: any) {
+    ctx.body = await service(strapi, 'keys').remove(ctx.params.provider);
+  },
+});
+
+export default { report, catalog, runs, keys };
