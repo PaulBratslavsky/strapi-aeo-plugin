@@ -33,6 +33,11 @@ interface Input {
 const pct = (value: number | null) => (value === null ? '–' : `${Math.round(value * 100)}%`);
 const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`;
 const list = (items: string[], word = 'and') => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${word} ${items[items.length - 1]}`);
+/** A run note can end in a provider's raw error. Keep the readable start. */
+const plain = (note: string) => {
+  const text = note.split(/\s*[{[]/)[0].replace(/\s+/g, ' ').trim();
+  return text.length > 240 ? `${text.slice(0, 239)}…` : text;
+};
 const unique = <T>(items: T[]) => [...new Set(items)];
 
 /** Compares only the prompts and exact AI models that both runs asked, so a changed list or model does not look like a change in results. */
@@ -164,7 +169,7 @@ export function summarize({ brands, answers, failed, previous, labels, namesOwn,
     const theirs = failed.filter((f) => f.provider === p);
     notes.push(`${many(theirs.length, `${label(p)} call`)} failed, so ${label(p)} counts for less here.`);
   }
-  if (skipped && skipped.calls > 0) notes.push(`${many(skipped.calls, 'call')} ${skipped.calls === 1 ? 'was' : 'were'} never made.${skipped.note ? ` ${skipped.note}` : ''}`);
+  if (skipped && skipped.calls > 0) notes.push(`${many(skipped.calls, 'call')} ${skipped.calls === 1 ? 'was' : 'were'} never made.${skipped.note ? ` ${plain(skipped.note)}` : ''}`);
   const silent = providers.filter((p) => !answers.some((a) => a.provider === p && a.webSearch));
   if (silent.length) notes.push(`${list(silent.map(label))} answered without web search, so no cited pages are counted for it.`);
   const priced = answers.filter((a) => typeof a.cost === 'number');
