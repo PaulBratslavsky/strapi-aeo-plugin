@@ -2,9 +2,10 @@ import type { Core } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
 
 import type { PluginConfig, ProviderId } from '../config';
-import { findSpans } from '../lib/mentions';
+import { findMentions, findSpans } from '../lib/mentions';
 import { PROVIDERS } from '../lib/providers';
 import { brandStats, dailySeries, dayFormatter, promptMatrix, siteStats, untrackedNames, type AnswerRow } from '../lib/stats';
+import { summarize } from '../lib/summary';
 import { PLUGIN_ID, UID } from '../pluginId';
 
 const { ValidationError, NotFoundError } = errors;
@@ -134,6 +135,34 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
           ok: r.ok, error: r.error, text: r.text ?? '', webSearch: r.webSearch, searches: r.searches,
           citations: r.citations ?? [], sentiments: r.sentiments ?? {}, spans: findSpans(r.text ?? '', brands),
         })),
+      };
+    },
+
+    /** A written report of one run, or of the latest one. */
+    async run(id?: string) {
+      const demo: boolean = await saved().demo();
+      const runs = strapi.db.query(UID.run as any);
+      const run = await runs.findOne({ where: { demo, ...(id ? { documentId: id } : {}) }, orderBy: { id: 'desc' } });
+      if (!run) {
+        if (id) throw new NotFoundError('Run not found');
+        return null;
+      }
+      const before = await runs.findOne({ where: { demo, status: 'finished', id: { $lt: run.id } }, orderBy: { id: 'desc' } });
+      const of = (runId?: string) => (runId ? answers().findMany({ select: [...COLUMNS, 'promptText', 'ok', 'error'], where: { runId }, orderBy: { id: 'asc' } }) : []);
+      const [brands, rows, previous] = await Promise.all([catalog().brands(), of(run.documentId), of(before?.documentId)]);
+      const own = brands.filter((b: any) => b.isOwn);
+      const good = rows.filter((r: any) => r.ok);
+      return {
+        run: { id: run.documentId, status: run.status, startedAt: run.startedAt, total: run.total, succeeded: good.length, failed: rows.length - good.length },
+        brand: own[0]?.name ?? null,
+        sections: summarize({
+          brands,
+          answers: good,
+          failed: rows.filter((r: any) => !r.ok),
+          previous: previous.filter((r: any) => r.ok),
+          labels: Object.fromEntries(Object.values(PROVIDERS).map((p) => [p.id, p.label])),
+          namesOwn: (prompt) => findMentions(prompt, own).length > 0,
+        }),
       };
     },
 

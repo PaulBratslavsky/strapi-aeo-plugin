@@ -14,6 +14,7 @@ export default () => ({
   routes: [
     route('GET', '/overview', 'report.overview', ACTIONS.read),
     route('GET', '/citations', 'report.citations', ACTIONS.read),
+    route('GET', '/report', 'report.run', ACTIONS.read),
     route('GET', '/settings', 'report.settings', ACTIONS.read),
     route('GET', '/prompts', 'report.prompts', ACTIONS.read),
     route('GET', '/prompts/:id', 'report.prompt', ACTIONS.read),

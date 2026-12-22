@@ -118,6 +118,12 @@ Everything except brands, prompts, API keys and demo mode is set in `config/plug
 
 Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, who may start runs that cost money, and who may manage API keys and demo mode.
 
+## Share a report
+
+**Report** turns one run into a written summary: how often your brand is named, where it does well, where it is missing, the sites that get cited, and what to keep in mind. Pick a run, then print it, copy it or download it as Markdown. The text is put together in code from the saved answers, so it makes no API calls.
+
+It compares a run with the finished run before it, but only on prompts and AI models that both runs asked.
+
 ## Move your setup to another Strapi
 
 Open **Runs and setup** and press **Export** to download your prompts and brands as a JSON file. On the other Strapi, press **Import** and pick that file.
