@@ -16,6 +16,7 @@ export interface Brand {
   id: string;
   name: string;
   website: string | null;
+  domains: string[];
   kind: string;
   aliases: string[];
   ignorePhrases: string[];
@@ -53,6 +54,7 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
     id: r.documentId,
     name: r.name,
     website: r.website ?? null,
+    domains: r.domains ?? [],
     kind: r.kind ?? 'Headless',
     aliases: r.aliases ?? [],
     ignorePhrases: r.ignorePhrases ?? [],
@@ -73,9 +75,15 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
       if (others.some((b) => b.name.toLowerCase() === name.toLowerCase())) throw new ValidationError(`${name} is already on the list`);
       const website = typeof input.website === 'string' && input.website.trim() ? hostOf(input.website.trim()) : null;
       if (input.website?.trim?.() && !website?.includes('.')) throw new ValidationError('Enter the website as an address, such as example.com');
+      const domains = [...new Set(list(input.domains, 'Other domains').map((d) => {
+        const host = hostOf(d);
+        if (!host?.includes('.')) throw new ValidationError(`Enter each other domain as an address, such as example.com. "${d}" is not one`);
+        return host;
+      }))].filter((d) => d !== website);
       return {
         name,
         website,
+        domains,
         kind: KINDS.includes(input.kind) ? input.kind : 'Headless',
         aliases: list(input.aliases, 'Other spellings'),
         ignorePhrases: list(input.ignorePhrases, 'Phrases to ignore'),
@@ -200,6 +208,8 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
         for (const item of file.brands) {
           const id = brandIds.get(item.name.trim().toLowerCase());
           const data = await checked(item.name, () => this.cleanBrand(item, id));
+          // A file from before other domains existed says nothing about them, so the saved ones stay.
+          if (id && item.domains === undefined) delete (data as any).domains;
           if (id && id === own?.id) {
             result.ownKept = own.name;
             continue;
@@ -232,7 +242,7 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
       if (!config.seed || (await store.get({}))) return;
       if (!(await rows(UID.brand).count())) {
         for (const b of SEED_BRANDS) {
-          await docs(UID.brand).create({ data: { aliases: [], ignorePhrases: [], caseSensitive: false, isOwn: false, ...b } });
+          await docs(UID.brand).create({ data: { domains: [], aliases: [], ignorePhrases: [], caseSensitive: false, isOwn: false, ...b } });
         }
       }
       if (!(await rows(UID.prompt).count())) for (const data of SEED_PROMPTS) await docs(UID.prompt).create({ data });

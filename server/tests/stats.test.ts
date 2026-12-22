@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { safeMessage, stopsProvider } from '../src/lib/errors';
-import { brandStats, dailySeries, dayFormatter, likelyRange, siteStats, untrackedNames, type AnswerRow } from '../src/lib/stats';
+import { brandStats, dailySeries, dayFormatter, gapStats, likelyRange, siteStats, untrackedNames, type AnswerRow } from '../src/lib/stats';
 import { cleanUrl } from '../src/lib/urls';
 
 const own = { id: 'o', name: 'Strapi', website: 'strapi.io', isOwn: true };
@@ -65,4 +65,31 @@ test('keys never reach an error message', () => {
 });
 test('tracking tags are dropped from cited pages', () => {
   assert.equal(cleanUrl('https://strapi.io/x?utm_source=openai&id=1#top'), 'https://strapi.io/x?id=1');
+});
+test('a brand can own more than one domain', () => {
+  const rivalTwo = { ...rival, domains: ['contentful.dev', 'https://www.ctfl.io/'] };
+  const s = siteStats(
+    [answer({ citations: [{ url: 'https://blog.strapi.dev/a' }, { url: 'https://docs.contentful.dev/x' }, { url: 'https://ctfl.io/y' }] })],
+    [{ ...own, domains: ['strapi.dev'] }, rivalTwo]
+  );
+  assert.equal(s.ownRate, 1);
+  assert.deepEqual(s.sites.map((x) => [x.host, x.kind]), [['blog.strapi.dev', 'Yours'], ['ctfl.io', 'Competitor'], ['docs.contentful.dev', 'Competitor']]);
+});
+test('gaps list outside sites cited when a competitor is named and you are not', () => {
+  const g = gapStats(
+    [
+      answer({ mentions: m('r'), citations: [{ url: 'https://reddit.com/a' }, { url: 'https://reddit.com/b' }, { url: 'https://contentful.com/' }, { url: 'https://g2.com/x' }] }),
+      answer({ mentions: m('r'), citations: [{ url: 'https://reddit.com/a' }] }),
+      answer({ mentions: m('r', 'o'), citations: [{ url: 'https://reddit.com/a' }, { url: 'https://dev.to/z' }] }),
+      answer({ citations: [{ url: 'https://g2.com/x' }] }),
+      answer({ mentions: m('r'), webSearch: false, citations: [{ url: 'https://medium.com/q' }] }),
+    ],
+    [own, rival]
+  );
+  assert.equal(g.answers, 4);
+  assert.equal(g.missing, 2);
+  assert.deepEqual(g.sites.map((s) => [s.host, s.kind, s.missing, s.answers]), [['reddit.com', 'Community', 2, 3], ['g2.com', 'Reviews', 1, 2]]);
+  assert.deepEqual(g.sites[0].rivals, [{ name: 'Contentful', answers: 2 }]);
+  assert.deepEqual(g.sites[0].pages.map((p) => [p.url, p.answers]), [['https://reddit.com/a', 2], ['https://reddit.com/b', 1]]);
+  assert.deepEqual(gapStats([answer({ mentions: m('r') })], [own]).sites, []);
 });

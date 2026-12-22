@@ -1,6 +1,7 @@
 export interface SeedBrand {
   name: string;
   website: string;
+  domains?: string[];
   kind: 'Headless' | 'Enterprise' | 'General';
   aliases?: string[];
   ignorePhrases?: string[];
@@ -28,7 +29,7 @@ export const SEED_BRANDS: SeedBrand[] = [
     ignorePhrases: ['payload size', 'payload sizes', 'payload limit', 'payload limits', 'payload data', 'payload format', 'payload too large'],
     caseSensitive: true,
   },
-  { name: 'Directus', website: 'directus.io', kind: 'Headless' },
+  { name: 'Directus', website: 'directus.io', domains: ['directus.com'], kind: 'Headless' },
   { name: 'Storyblok', website: 'storyblok.com', kind: 'Headless' },
   { name: 'Craft CMS', website: 'craftcms.com', kind: 'Headless', aliases: ['CraftCMS'] },
   { name: 'Sitecore', website: 'sitecore.com', kind: 'Enterprise' },

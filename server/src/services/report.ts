@@ -4,7 +4,7 @@ import { errors } from '@strapi/utils';
 import type { PluginConfig, ProviderId } from '../config';
 import { findMentions, findSpans } from '../lib/mentions';
 import { PROVIDERS } from '../lib/providers';
-import { brandStats, dailySeries, dayFormatter, promptMatrix, searchStats, siteStats, untrackedNames, type AnswerRow } from '../lib/stats';
+import { brandStats, dailySeries, dayFormatter, gapStats, promptMatrix, searchStats, siteStats, untrackedNames, type AnswerRow } from '../lib/stats';
 import { summarize } from '../lib/summary';
 import { PLUGIN_ID, UID } from '../pluginId';
 
@@ -99,7 +99,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
 
     async citations(filters: Filters) {
       const { brands, now } = await load(filters);
-      return { ...siteStats(now, brands), search: searchStats(now, brands) };
+      return { ...siteStats(now, brands), search: searchStats(now, brands), gaps: gapStats(now, brands) };
     },
 
     async prompts(filters: Filters) {

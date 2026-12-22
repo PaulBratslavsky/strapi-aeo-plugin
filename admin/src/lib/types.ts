@@ -4,6 +4,7 @@ export interface Brand {
   id: string;
   name: string;
   website: string | null;
+  domains: string[];
   kind: string;
   aliases: string[];
   ignorePhrases: string[];
@@ -64,6 +65,11 @@ export interface CitationsData {
   searched: number;
   ownRate: number | null;
   sites: Site[];
+  gaps: {
+    answers: number;
+    missing: number;
+    sites: { host: string; kind: string; answers: number; missing: number; rivals: { name: string; answers: number }[]; pages: { url: string; title?: string; answers: number }[] }[];
+  };
   search: {
     answers: number;
     hasOwnSite: boolean;

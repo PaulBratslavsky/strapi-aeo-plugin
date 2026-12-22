@@ -1,4 +1,4 @@
-import { brandStats, likelyRange, names, searchStats, siteStats, untrackedNames, type AnswerRow, type BrandRow } from './stats';
+import { gapStats, brandStats, likelyRange, names, searchStats, siteStats, untrackedNames, type AnswerRow, type BrandRow } from './stats';
 
 export interface RunAnswer extends AnswerRow {
   promptText: string;
@@ -134,6 +134,20 @@ export function summarize({ brands, answers, failed, previous, labels, namesOwn,
       title: 'Sites the answers cite',
       text: sites.ownRate === null ? undefined : [`${pct(sites.ownRate)} of the ${many(sites.answers, 'answer')} that could search the web cite ${own.website}.`],
       table: { head: ['Site', 'Kind', 'Answers citing it'], rows: sites.sites.slice(0, 10).map((s) => [s.host, s.kind, String(s.answers)]) },
+    });
+  }
+
+  const gaps = gapStats(answers, brands);
+  if (gaps.sites.length) {
+    sections.push({
+      title: `Sites cited where ${own.name} is left out`,
+      text: [
+        `${many(gaps.missing, 'answer')} of the ${gaps.answers} that could search the web named a competitor and not ${own.name}. These are the outside sites those answers cited most. A mention on one of them is a way into such answers. This is read from the answers, not from the pages themselves.`,
+      ],
+      table: {
+        head: ['Site', 'Kind', `Answers without ${own.name}`, 'Answers citing it', 'Competitors named'],
+        rows: gaps.sites.slice(0, 10).map((s) => [s.host, s.kind, String(s.missing), String(s.answers), s.rivals.slice(0, 3).map((r) => r.name).join(', ')]),
+      },
     });
   }
 
