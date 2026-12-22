@@ -19,6 +19,9 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => ({
     const page = Math.max(1, Math.floor(Number(ctx.query.page)) || 1);
     ctx.body = await service(strapi, 'report').prompt(ctx.params.id, readFilters(ctx.query), page);
   },
+  async run(ctx: any) {
+    ctx.body = { data: await service(strapi, 'report').run(typeof ctx.query.run === 'string' && ctx.query.run ? ctx.query.run : undefined) };
+  },
   async settings(ctx: any) {
     ctx.body = await service(strapi, 'report').settings();
   },

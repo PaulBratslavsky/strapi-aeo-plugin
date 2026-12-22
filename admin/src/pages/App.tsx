@@ -12,6 +12,7 @@ import { Competitors } from './Competitors';
 import { Overview } from './Overview';
 import { PromptDetail } from './PromptDetail';
 import { Prompts } from './Prompts';
+import { Report } from './Report';
 import { Setup } from './Setup';
 
 const Nav = () => {
@@ -37,6 +38,7 @@ const App = () => (
         <Page.Main>
           <Routes>
             <Route index element={<Overview />} />
+            <Route path="report" element={<Report />} />
             <Route path="prompts" element={<Prompts />} />
             <Route path="prompts/:id" element={<PromptDetail />} />
             <Route path="competitors" element={<Competitors />} />

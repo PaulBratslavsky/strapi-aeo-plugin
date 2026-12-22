@@ -2,9 +2,10 @@ import type { Core } from '@strapi/strapi';
 import { errors } from '@strapi/utils';
 
 import type { PluginConfig, ProviderId } from '../config';
-import { findSpans } from '../lib/mentions';
+import { findMentions, findSpans } from '../lib/mentions';
 import { PROVIDERS } from '../lib/providers';
 import { brandStats, dailySeries, dayFormatter, promptMatrix, siteStats, untrackedNames, type AnswerRow } from '../lib/stats';
+import { summarize } from '../lib/summary';
 import { PLUGIN_ID, UID } from '../pluginId';
 
 const { ValidationError, NotFoundError } = errors;
@@ -134,6 +135,45 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
           ok: r.ok, error: r.error, text: r.text ?? '', webSearch: r.webSearch, searches: r.searches,
           citations: r.citations ?? [], sentiments: r.sentiments ?? {}, spans: findSpans(r.text ?? '', brands),
         })),
+      };
+    },
+
+    /** A written report of one run, or of the latest one. */
+    async run(id?: string) {
+      const demo: boolean = await saved().demo();
+      const runs = strapi.db.query(UID.run as any);
+      const run = await runs.findOne({ where: { demo, ...(id ? { documentId: id } : {}) }, orderBy: { id: 'desc' } });
+      if (!run) {
+        if (id) throw new NotFoundError('Run not found');
+        return null;
+      }
+      const before = await runs.findOne({ where: { demo, status: 'finished', id: { $lt: run.id } }, orderBy: { id: 'desc' } });
+      const of = (runId?: string) => (runId ? answers().findMany({ select: [...COLUMNS, 'promptText', 'model', 'ok', 'error'], where: { runId }, orderBy: { id: 'asc' } }) : []);
+      const [brands, rows, previous] = await Promise.all([catalog().brands(), of(run.documentId), of(before?.documentId)]);
+      const own = brands.filter((b: any) => b.isOwn);
+      const good = rows.filter((r: any) => r.ok);
+      const running = run.status === 'running';
+      // A finished run also counts the calls it never made. A running one only knows its saved answers.
+      const failed = running ? rows.length - good.length : Math.max(run.failed ?? 0, rows.length - good.length);
+      const skipped = Math.max(0, failed - (rows.length - good.length));
+      const notices: string[] = [];
+      if (demo) notices.push('Demo data. These answers are made-up samples, not answers from any AI model.');
+      if (running) notices.push(`This run was still going when this report was made (${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC). It covers the answers so far.`);
+      else if (run.status !== 'finished') notices.push(`This run did not complete (${run.status}). It covers the answers saved before that.`);
+      return {
+        run: { id: run.documentId, status: run.status, startedAt: run.startedAt, total: run.total, succeeded: good.length, failed, demo },
+        notices,
+        brand: own[0]?.name ?? null,
+        sections: summarize({
+          brands,
+          answers: good,
+          failed: rows.filter((r: any) => !r.ok),
+          previous: previous.filter((r: any) => r.ok),
+          labels: Object.fromEntries(Object.values(PROVIDERS).map((p) => [p.id, p.label])),
+          namesOwn: (prompt) => findMentions(prompt, own).length > 0,
+          demo,
+          skipped: { calls: skipped, note: run.note ?? null },
+        }),
       };
     },
 

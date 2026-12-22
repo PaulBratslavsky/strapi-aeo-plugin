@@ -133,3 +133,18 @@ export interface RunRow {
   failed: number;
   note: string | null;
 }
+
+export interface ReportSection {
+  title: string;
+  text?: string[];
+  bullets?: string[];
+  table?: { head: string[]; rows: string[][] };
+}
+
+export interface ReportData {
+  run: { id: string; status: string; startedAt: string; total: number; succeeded: number; failed: number; demo: boolean };
+  /** Warnings that must travel with the report: demo data, a run still going. */
+  notices: string[];
+  brand: string | null;
+  sections: ReportSection[];
+}

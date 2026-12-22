@@ -11,6 +11,7 @@ import { Empty, Notice, Stack } from './ui';
 
 export const LINKS = [
   ['', 'Overview'],
+  ['/report', 'Report'],
   ['/prompts', 'Prompts'],
   ['/competitors', 'Competitors'],
   ['/citations', 'Citations'],
