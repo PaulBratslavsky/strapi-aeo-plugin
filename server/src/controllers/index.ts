@@ -62,7 +62,8 @@ const runs = ({ strapi }: { strapi: Core.Strapi }) => ({
     const ids = ctx.request.body?.promptIds;
     const promptIds = Array.isArray(ids) ? ids.filter((i: unknown): i is string => typeof i === 'string') : undefined;
     ctx.status = 202;
-    ctx.body = await service(strapi, 'runner').start({ trigger: 'manual', promptIds });
+    const demo = ctx.request.body?.demo;
+    ctx.body = await service(strapi, 'runner').start({ trigger: 'manual', promptIds, expectDemo: typeof demo === 'boolean' ? demo : undefined });
   },
   async status(ctx: any) {
     ctx.body = service(strapi, 'runner').status();
@@ -76,16 +77,19 @@ const runs = ({ strapi }: { strapi: Core.Strapi }) => ({
   },
 });
 
-const keys = ({ strapi }: { strapi: Core.Strapi }) => ({
+const settings = ({ strapi }: { strapi: Core.Strapi }) => ({
+  async setDemo(ctx: any) {
+    ctx.body = await service(strapi, 'settings').setDemo(ctx.request.body?.demo);
+  },
   async list(ctx: any) {
-    ctx.body = await service(strapi, 'keys').list();
+    ctx.body = await service(strapi, 'settings').list();
   },
   async save(ctx: any) {
-    ctx.body = await service(strapi, 'keys').save(ctx.params.provider, ctx.request.body?.apiKey);
+    ctx.body = await service(strapi, 'settings').save(ctx.params.provider, ctx.request.body?.apiKey);
   },
   async remove(ctx: any) {
-    ctx.body = await service(strapi, 'keys').remove(ctx.params.provider);
+    ctx.body = await service(strapi, 'settings').remove(ctx.params.provider);
   },
 });
 
-export default { report, catalog, runs, keys };
+export default { report, catalog, runs, settings };

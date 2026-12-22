@@ -41,7 +41,7 @@ export function readFilters(query: any): Filters {
 }
 
 const report = ({ strapi }: { strapi: Core.Strapi }) => {
-  const config = () => strapi.config.get(`plugin::${PLUGIN_ID}`) as PluginConfig;
+  const saved = () => strapi.plugin(PLUGIN_ID).service('settings');
   const catalog = () => strapi.plugin(PLUGIN_ID).service('catalog');
   const answers = () => strapi.db.query(UID.answer as any);
 
@@ -51,6 +51,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
       (p: any) => (!filters.topic || p.topic === filters.topic) && (!filters.wording || p.branded === (filters.wording === 'branded'))
     );
     const wanted = new Set(prompts.map((p: any) => p.id));
+    const demo: boolean = await saved().demo();
     const end = Date.now();
     const start = end - filters.days * DAY;
     const rows: AnswerRow[] = [];
@@ -61,7 +62,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
         where: {
           id: { $gt: lastId },
           ok: true,
-          demo: config().demo,
+          demo,
           askedAt: { $gte: new Date(end - filters.days * DAY * periods).toISOString() },
           ...(filters.provider ? { provider: filters.provider } : {}),
         },
@@ -73,7 +74,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
       lastId = batch[batch.length - 1].id;
     }
     const time = (r: AnswerRow) => new Date(r.askedAt).getTime();
-    return { brands, prompts, now: rows.filter((r) => time(r) >= start), before: rows.filter((r) => time(r) < start) };
+    return { brands, prompts, demo, now: rows.filter((r) => time(r) >= start), before: rows.filter((r) => time(r) < start) };
   }
 
   return {
@@ -106,7 +107,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
     },
 
     async prompt(id: string, filters: Filters, page: number) {
-      const { brands, prompts, now } = await load({ ...filters, topic: undefined, wording: undefined });
+      const { brands, prompts, now, demo } = await load({ ...filters, topic: undefined, wording: undefined });
       const prompt = prompts.find((p: any) => p.id === id);
       if (!prompt) throw new NotFoundError('Prompt not found');
       const mine = now.filter((a) => a.promptId === id);
@@ -114,7 +115,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
       const [rows, total] = await answers().findWithCount({
         where: {
           promptId: id,
-          demo: config().demo,
+          demo,
           askedAt: { $gte: new Date(Date.now() - filters.days * DAY).toISOString() },
           ...(filters.provider ? { provider: filters.provider } : {}),
         },
@@ -138,7 +139,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
 
     /** What the admin may know about the config. Keys never leave the server, only whether one is set. */
     async settings() {
-      const c: PluginConfig = await strapi.plugin(PLUGIN_ID).service('keys').config();
+      const c: PluginConfig = await saved().config();
       const ready: ProviderId[] = strapi.plugin(PLUGIN_ID).service('runner').readyIn(c);
       const prompts = await catalog().prompts();
       const active = prompts.filter((p: any) => p.active).length;

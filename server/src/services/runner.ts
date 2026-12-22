@@ -15,6 +15,8 @@ import type { Brand } from './catalog';
 const { ApplicationError, ValidationError } = errors;
 /** After this many failures in a row, stop spending on that provider for this run. */
 const GIVE_UP_AFTER = 5;
+/** Keeps the made-up answers to a sensible number on a long prompt list. */
+const DEMO_PROMPTS = 50;
 
 interface Job {
   prompt: { id: string; text: string };
@@ -37,11 +39,13 @@ const costOf = (price: Price | null, input: number, output: number, searches: nu
 const runner = ({ strapi }: { strapi: Core.Strapi }) => {
   let current: Current | null = null;
   let starting = false;
+  let filling: Promise<void> | null = null;
+  /** True while demo mode is being switched, so no run starts on a mode that is about to change. */
+  let switching = false;
 
-  const config = () => strapi.config.get(`plugin::${PLUGIN_ID}`) as PluginConfig;
   const docs = (uid: string) => strapi.documents(uid as any) as any;
   const catalog = () => strapi.plugin(PLUGIN_ID).service('catalog');
-  const configWithKeys = (): Promise<PluginConfig> => strapi.plugin(PLUGIN_ID).service('keys').config();
+  const saved = () => strapi.plugin(PLUGIN_ID).service('settings');
   const readyIn = (settings: PluginConfig) =>
     (Object.keys(PROVIDERS) as ProviderId[]).filter((id) => {
       const p = settings.providers[id];
@@ -168,15 +172,54 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
     }
   }
 
+  /** Sixty days of made-up answers, so demo mode has something to show and to compare with. */
+  async function addDemoAnswers() {
+    const answers = strapi.db.query(UID.answer as any);
+    if (await answers.count({ where: { demo: true } })) return;
+    const [brands, prompts] = [await catalog().brands(), (await catalog().prompts()).slice(0, DEMO_PROMPTS)];
+    const rnd = random(7);
+    const rows: any[] = [];
+    for (let day = 59; day >= 0; day -= 1) {
+      const askedAt = new Date(Date.now() - day * 86_400_000 - 60_000).toISOString();
+      for (const prompt of prompts) {
+        for (const provider of Object.values(PROVIDERS)) {
+          const a = demoAnswer(prompt.text, brands, provider.id, provider.webSearch, rnd, (30 - day) * 0.003);
+          rows.push({
+            documentId: randomBytes(12).toString('hex'), promptId: prompt.id, promptText: prompt.text, provider: provider.id,
+            model: 'demo', attempt: 1, ok: true, text: a.text, webSearch: provider.webSearch, searches: a.searches, citations: a.citations,
+            mentions: findMentions(a.text, brands), sentiments: a.sentiments, others: a.others, inputTokens: 0, outputTokens: 0, cost: 0, askedAt, demo: true,
+          });
+        }
+      }
+    }
+    try {
+      for (let i = 0; i < rows.length; i += 25) await answers.createMany({ data: rows.slice(i, i + 25) });
+    } catch (error) {
+      // Half a history would pass for a full one next time, so take it out again.
+      await answers.deleteMany({ where: { demo: true, model: 'demo', runId: { $null: true } } }).catch(() => undefined);
+      throw error;
+    }
+    strapi.log.info(`[aeo-tracker] Demo mode: added ${rows.length} made-up answers`);
+  }
+
   return {
     readyIn,
 
-    async start(options: { trigger: 'manual' | 'schedule'; promptIds?: string[] }) {
+    async start(options: { trigger: 'manual' | 'schedule'; promptIds?: string[]; expectDemo?: boolean }) {
       if (current || starting) throw new ApplicationError('A run is already going');
+      if (switching) throw new ApplicationError('Demo mode is being switched. Try again in a moment.');
       starting = true;
       try {
         // Read once, so a key changed during a run applies from the next one.
-        const settings = await configWithKeys();
+        const settings = (await saved().config()) as PluginConfig;
+        // The person confirmed a free demo run or a paid one. Never start the other kind.
+        if (typeof options.expectDemo === 'boolean' && options.expectDemo !== settings.demo) {
+          throw new ApplicationError(
+            settings.demo
+              ? 'Demo mode was switched on since you opened this. Nothing was started. Check and start again.'
+              : 'Demo mode was switched off since you opened this, so this run would make paid calls. Nothing was started. Check and start again.'
+          );
+        }
         const providers = readyIn(settings);
         if (!providers.length) {
           throw new ValidationError(`No AI model is ready. Add an API key under Settings > AEO Tracker.`);
@@ -218,7 +261,7 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
     },
 
     async recent() {
-      const runs = await strapi.db.query(UID.run as any).findMany({ where: { demo: config().demo }, orderBy: { id: 'desc' }, limit: 20 });
+      const runs = await strapi.db.query(UID.run as any).findMany({ where: { demo: await saved().demo() }, orderBy: { id: 'desc' }, limit: 20 });
       return runs.map((r: any) => ({
         id: r.documentId, status: r.status, trigger: r.trigger, startedAt: r.startedAt, finishedAt: r.finishedAt,
         total: r.total, succeeded: r.succeeded, failed: r.failed, note: r.note,
@@ -233,28 +276,24 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
       });
     },
 
-    /** Thirty days of made-up answers, so demo mode has something to show. */
-    async fillDemo() {
-      const answers = strapi.db.query(UID.answer as any);
-      if (!config().demo || (await answers.count({ where: { demo: true } }))) return;
-      const [brands, prompts] = [await catalog().brands(), await catalog().prompts()];
-      const rnd = random(7);
-      const rows: any[] = [];
-      for (let day = 59; day >= 0; day -= 1) {
-        const askedAt = new Date(Date.now() - day * 86_400_000 - 60_000).toISOString();
-        for (const prompt of prompts) {
-          for (const provider of Object.values(PROVIDERS)) {
-            const a = demoAnswer(prompt.text, brands, provider.id, provider.webSearch, rnd, (30 - day) * 0.003);
-            rows.push({
-              documentId: randomBytes(12).toString('hex'), promptId: prompt.id, promptText: prompt.text, provider: provider.id,
-              model: 'demo', attempt: 1, ok: true, text: a.text, webSearch: provider.webSearch, searches: a.searches, citations: a.citations,
-              mentions: findMentions(a.text, brands), sentiments: a.sentiments, others: a.others, inputTokens: 0, outputTokens: 0, cost: 0, askedAt, demo: true,
-            });
-          }
-        }
+    /** Runs a change of demo mode with no run going and none able to start. */
+    async whileIdle<T>(change: () => Promise<T>): Promise<T> {
+      if (current || starting) throw new ApplicationError('A run is going. Stop it or wait for it to finish, then switch demo mode.');
+      if (switching) throw new ApplicationError('Demo mode is already being switched');
+      switching = true;
+      try {
+        return await change();
+      } finally {
+        switching = false;
       }
-      for (let i = 0; i < rows.length; i += 25) await answers.createMany({ data: rows.slice(i, i + 25) });
-      strapi.log.info(`[aeo-tracker] Demo mode: added ${rows.length} made-up answers`);
+    },
+
+    /** Does nothing when there are demo answers already. */
+    async fillDemo() {
+      filling ??= addDemoAnswers().finally(() => {
+        filling = null;
+      });
+      await filling;
     },
   };
 };

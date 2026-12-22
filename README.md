@@ -44,7 +44,9 @@ npm run build && npm run develop
 
 Open **AEO Tracker** in the admin menu. Demo mode fills the dashboard with made-up answers and makes no API calls.
 
-**Then use real answers.** Take `AEO_DEMO` out of `.env`, add your keys and restart Strapi:
+You can also switch demo mode on or off in the admin, under **Settings > AEO Tracker > Configuration**, with no restart. Once you use that switch, it decides, and `AEO_DEMO` is ignored. The switch only works while no run is going, because a run keeps the mode it started with. If the mode changes between opening the run dialog and confirming it, nothing is started.
+
+**Then use real answers.** Switch demo mode off there, or take `AEO_DEMO` out of `.env`. Then add your keys to `.env` and restart Strapi:
 
 ```bash
 ANTHROPIC_API_KEY=
@@ -52,7 +54,7 @@ GEMINI_API_KEY=
 OPENAI_API_KEY=
 ```
 
-Or add the keys in the admin, under **Settings > AEO Tracker > API keys**. A key saved there is used instead of the one in `.env`, from the next run, with no restart. It is stored encrypted, using your app's `ENCRYPTION_KEY` (or the admin JWT secret if that is not set). If you change that secret, enter the keys again.
+Or add the keys in the admin, under **Settings > AEO Tracker > Configuration**. A key saved there is used instead of the one in `.env`, from the next run, with no restart. It is stored encrypted, using your app's `ENCRYPTION_KEY` (or the admin JWT secret if that is not set). If you change that secret, enter the keys again.
 
 Any key you leave out only switches that model off. Keep `.env` out of Git. Demo answers never mix with real ones.
 
@@ -90,7 +92,7 @@ Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) (read on Dec
 
 ## Settings
 
-Everything except brands, prompts and API keys is set in `config/plugins.ts`. These are the defaults you are most likely to change:
+Everything except brands, prompts, API keys and demo mode is set in `config/plugins.ts`. These are the defaults you are most likely to change:
 
 ```ts
 'aeo-tracker': {
@@ -114,7 +116,7 @@ Everything except brands, prompts and API keys is set in `config/plugins.ts`. Th
 - **Searching:** the models decide for themselves whether to search, as they do in their apps. Each answer shows whether it did.
 - **Several servers:** switch the schedule on for one only, or each will run it.
 
-Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, who may start runs that cost money, and who may manage API keys.
+Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, who may start runs that cost money, and who may manage API keys and demo mode.
 
 ## Move your setup to another Strapi
 

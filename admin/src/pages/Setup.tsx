@@ -34,7 +34,7 @@ export const Setup = () => {
   const { settings: s, version, status } = useShared();
   const { data: runs } = useApi<RunRow[]>(`/runs?v=${version}&r=${status.running}`);
   return (
-    <Screen title="Runs and setup" subtitle="API keys are under Settings > AEO Tracker. The rest comes from the plugin config file and needs a restart.">
+    <Screen title="Runs and setup" subtitle="API keys and demo mode are under Settings > AEO Tracker. The rest comes from the plugin config file and needs a restart.">
       <Columns>
         <Card title="AI models" note="Keys come from Settings > AEO Tracker, or from .env">
           <Pairs>

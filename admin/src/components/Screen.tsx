@@ -48,7 +48,7 @@ export const Screen = ({ title, subtitle, back, action, children }: { title: str
         <Stack>
           {settings.demo && (
             <Notice>
-              <b>Demo mode.</b> Every answer and number here is made up. It does not measure any company named. Set <code>demo: false</code> in the plugin config to use your real data.
+              <b>Demo mode.</b> Every answer and number here is made up. It does not measure any company named. Switch it off under Settings &gt; AEO Tracker to use your real data.
             </Notice>
           )}
           {!settings.demo && missing.length > 0 && (
