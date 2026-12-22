@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
+import { cleanPages, cleanQueries, settle, shorten } from '../search';
 import { cleanUrl, isHttp } from '../urls';
 import { NoAnswerError, REQUEST_TIMEOUT_MS, type Citation, type Provider } from './types';
 
@@ -68,14 +69,23 @@ export const anthropic: Provider = {
     let text = '';
     for (const block of answerBlocks) {
       if (block.type !== 'text') continue;
+      const start = text.length;
       text += block.text;
+      // Claude attaches its sources to the exact stretch of text they back.
       for (const c of block.citations ?? []) {
         if (c.type === 'web_search_result_location' && isHttp(c.url)) {
-          citations.push({ url: cleanUrl(c.url), title: c.title ?? undefined });
+          const quote = c.cited_text ? shorten(c.cited_text) : '';
+          citations.push({ url: cleanUrl(c.url), title: c.title ?? undefined, ...(quote ? { quote } : {}), start, end: text.length });
         }
       }
     }
     if (!text.trim()) throw new NoAnswerError('Claude sent back no answer text.');
-    return { text: text.trim(), model, citations, searches, inputTokens, outputTokens };
+    const queries: unknown[] = [];
+    const pages: { url?: unknown; title?: unknown }[] = [];
+    for (const block of blocks) {
+      if (block.type === 'server_tool_use' && block.name === 'web_search') queries.push((block.input as any)?.query);
+      if (block.type === 'web_search_tool_result' && Array.isArray(block.content)) pages.push(...block.content);
+    }
+    return { ...settle(text, citations), model, queries: cleanQueries(queries), found: cleanPages(pages), searches, inputTokens, outputTokens };
   },
 };

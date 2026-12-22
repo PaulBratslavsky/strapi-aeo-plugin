@@ -64,6 +64,15 @@ export interface CitationsData {
   searched: number;
   ownRate: number | null;
   sites: Site[];
+  search: {
+    answers: number;
+    hasOwnSite: boolean;
+    ownFound: number;
+    ownCited: number;
+    queries: { query: string; answers: number }[];
+    passedOver: { url: string; title?: string; answers: number }[];
+    quotes: { url: string; title?: string; quote: string; answers: number }[];
+  };
 }
 
 export interface AnswerItem {
@@ -77,7 +86,9 @@ export interface AnswerItem {
   text: string;
   webSearch: boolean;
   searches: number;
-  citations: { url: string; title?: string }[];
+  citations: { url: string; title?: string; quote?: string; start?: number; end?: number }[];
+  queries: string[];
+  found: { url: string; title?: string }[];
   sentiments: Record<string, Tone>;
   spans: { brandId: string; start: number; end: number }[];
 }

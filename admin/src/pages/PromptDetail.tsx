@@ -60,6 +60,34 @@ const Answer = styled.article`
   }
 `;
 
+const Details = styled.details`
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  h4 {
+    font-weight: 600;
+    margin: 12px 0 4px;
+  }
+  ul {
+    list-style: disc;
+    padding-left: 18px;
+  }
+  li {
+    margin-bottom: 6px;
+    overflow-wrap: anywhere;
+  }
+  a {
+    color: ${({ theme }) => (theme as any).colors.primary600};
+  }
+  q {
+    display: block;
+  }
+`;
+
 const TONE_ICON: Record<Tone, string> = { positive: '＋', neutral: '＝', negative: '－' };
 const host = (url: string) => {
   try {
@@ -122,6 +150,37 @@ export const PromptDetail = () => {
                     ) : <Muted>{a.searches ? 'Searched the web, cited no page' : 'Chose not to search the web'}</Muted>}
                   </footer>
                 )}
+                {a.ok && (a.queries.length > 0 || a.found.length > 0 || a.citations.some((c) => c.quote || c.end)) && (() => {
+                  const cited = new Set(a.citations.map((c) => c.url));
+                  const backed = a.citations.filter((c) => c.quote || c.end);
+                  const unused = a.found.filter((f) => !cited.has(f.url));
+                  return (
+                    <Details>
+                      <summary>Search details</summary>
+                      {a.queries.length > 0 && <><h4>Searched for</h4><ul>{a.queries.map((q) => <li key={q}>{q}</li>)}</ul></>}
+                      {backed.length > 0 && (
+                        <>
+                          <h4>What each source backs</h4>
+                          <ul>
+                            {backed.map((c, i) => (
+                              <li key={i}>
+                                {typeof c.start === 'number' && typeof c.end === 'number' && <q>{a.text.slice(c.start, c.end).trim()}</q>}
+                                <a href={c.url} target="_blank" rel="noopener noreferrer nofollow" title={c.url}>{c.title || host(c.url)}</a>
+                                {c.quote && <Muted>{' '}Taken from the page: “{c.quote}”</Muted>}
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+                      {unused.length > 0 && (
+                        <>
+                          <h4>Found but not cited ({unused.length})</h4>
+                          <ul>{unused.map((f) => <li key={f.url}><a href={f.url} target="_blank" rel="noopener noreferrer nofollow" title={f.url}>{f.title || f.url}</a></li>)}</ul>
+                        </>
+                      )}
+                    </Details>
+                  );
+                })()}
               </Answer>
             ))}
             {data.pages > 1 && (

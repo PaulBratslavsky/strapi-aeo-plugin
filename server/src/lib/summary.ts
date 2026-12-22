@@ -1,4 +1,4 @@
-import { brandStats, likelyRange, names, siteStats, untrackedNames, type AnswerRow, type BrandRow } from './stats';
+import { brandStats, likelyRange, names, searchStats, siteStats, untrackedNames, type AnswerRow, type BrandRow } from './stats';
 
 export interface RunAnswer extends AnswerRow {
   promptText: string;
@@ -134,6 +134,26 @@ export function summarize({ brands, answers, failed, previous, labels, namesOwn,
       title: 'Sites the answers cite',
       text: sites.ownRate === null ? undefined : [`${pct(sites.ownRate)} of the ${many(sites.answers, 'answer')} that could search the web cite ${own.website}.`],
       table: { head: ['Site', 'Kind', 'Answers citing it'], rows: sites.sites.slice(0, 10).map((s) => [s.host, s.kind, String(s.answers)]) },
+    });
+  }
+
+  const search = searchStats(answers, brands);
+  if (search.queries.length) {
+    sections.push({
+      title: 'What the models searched for',
+      text: [`Before answering, the models searched the web. These are the searches they ran most, across ${many(search.answers, 'answer')}.`],
+      bullets: search.queries.slice(0, 10).map((q) => `“${q.query}”: ${many(q.answers, 'answer')}`),
+    });
+  }
+  if (search.answers && search.hasOwnSite) {
+    const bullets = [
+      ...search.passedOver.slice(0, 5).map((p) => `Found but not cited in ${many(p.answers, 'answer')}: ${p.url}`),
+      ...search.quotes.slice(0, 3).map((q) => `Quoted from ${q.url}: “${q.quote}”`),
+    ];
+    sections.push({
+      title: `${own.name} pages in those searches`,
+      text: [`The searches returned a page from ${own.website} in ${search.ownFound} of ${many(search.answers, 'answer')}. ${search.ownCited} of those answers went on to cite one.`],
+      bullets: bullets.length ? bullets : undefined,
     });
   }
 

@@ -118,6 +118,17 @@ Everything except brands, prompts, API keys and demo mode is set in `config/plug
 
 Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, who may start runs that cost money, and who may manage API keys and demo mode.
 
+## Search details
+
+For Claude and OpenAI, each answer is saved with more than its cited pages:
+
+- **Search queries:** what the model typed into web search before answering.
+- **Found but not cited:** every page the searches returned, so you can see which of your pages were found and passed over.
+- **What each source backs:** the part of the answer a cited page supports.
+- **Quoted passages:** the text Claude took from the cited page. OpenAI does not return this.
+
+See them under **Search details** on each saved answer, on **Citations**, and in the report. They are saved from the run after you install this version; earlier answers do not have them. Asking OpenAI for the returned pages adds no cost.
+
 ## Share a report
 
 **Report** turns one run into a written summary: how often your brand is named, where it does well, where it is missing, the sites that get cited, and what to keep in mind. Pick a run, then print it, copy it or download it as Markdown. The text is put together in code from the saved answers, so it makes no API calls.

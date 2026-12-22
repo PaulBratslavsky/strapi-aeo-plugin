@@ -1,4 +1,4 @@
-import type { Citation } from './providers/types';
+import type { Citation, Page } from './providers/types';
 import type { Mention } from './mentions';
 import type { Sentiment } from './classifier';
 import { belongsTo, hostOf, siteKind, type SiteKind } from './urls';
@@ -21,6 +21,9 @@ export interface AnswerRow {
   sentiments: Record<string, Sentiment> | null;
   others: string[] | null;
   citations: Citation[] | null;
+  /** Not saved on answers from before search details were added. */
+  queries?: string[] | null;
+  found?: Page[] | null;
 }
 
 export const names = (a: AnswerRow, brandId: string) => (a.mentions ?? []).some((m) => m.brandId === brandId);
@@ -168,4 +171,62 @@ export function untrackedNames(answers: AnswerRow[], brands: BrandRow[]) {
     }
   }
   return [...counts.values()].sort((a, b) => b.answers - a.answers).slice(0, 12);
+}
+
+/**
+ * What the models searched for, and how your own pages fared in those searches.
+ * Only answers saved with search details count, so older answers do not read as "nothing found".
+ */
+export function searchStats(answers: AnswerRow[], brands: BrandRow[]) {
+  const ownSite = hostOf(brands.find((b) => b.isOwn)?.website);
+  const isOwn = (url: string) => {
+    const host = hostOf(url);
+    return !!host && belongsTo(host, ownSite);
+  };
+  const detailed = answers.filter((a) => a.webSearch && ((a.queries?.length ?? 0) > 0 || (a.found?.length ?? 0) > 0));
+  const queries = new Map<string, { query: string; answers: number }>();
+  const passedOver = new Map<string, { url: string; title?: string; answers: number }>();
+  const quotes = new Map<string, { url: string; title?: string; quote: string; answers: number }>();
+  let ownFound = 0;
+  let ownCited = 0;
+  for (const a of detailed) {
+    const asked = new Map((a.queries ?? []).map((q) => [q.trim().toLowerCase(), q.trim()] as const).reverse());
+    for (const [key, query] of asked) {
+      if (!key) continue;
+      const entry = queries.get(key) ?? { query, answers: 0 };
+      entry.answers += 1;
+      queries.set(key, entry);
+    }
+    const cited = new Set((a.citations ?? []).map((c) => c.url));
+    const mine = (a.found ?? []).filter((p) => isOwn(p.url));
+    if (mine.length) ownFound += 1;
+    // Counted among the answers that found a page, so the two numbers can be read together.
+    if (mine.length && [...cited].some(isOwn)) ownCited += 1;
+    for (const page of mine) {
+      if (cited.has(page.url)) continue;
+      const entry = passedOver.get(page.url) ?? { ...page, answers: 0 };
+      entry.answers += 1;
+      passedOver.set(page.url, entry);
+    }
+    const seen = new Set<string>();
+    for (const c of a.citations ?? []) {
+      if (!c.quote || !isOwn(c.url)) continue;
+      const key = `${c.url} ${c.quote}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const entry = quotes.get(key) ?? { url: c.url, title: c.title, quote: c.quote, answers: 0 };
+      entry.answers += 1;
+      quotes.set(key, entry);
+    }
+  }
+  const top = <T extends { answers: number }>(rows: Map<string, T>, limit: number) => [...rows.values()].sort((a, b) => b.answers - a.answers).slice(0, limit);
+  return {
+    answers: detailed.length,
+    hasOwnSite: !!ownSite,
+    ownFound,
+    ownCited,
+    queries: top(queries, 50),
+    passedOver: top(passedOver, 50),
+    quotes: top(quotes, 20),
+  };
 }
