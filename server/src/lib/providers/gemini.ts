@@ -32,6 +32,8 @@ export const gemini: Provider = {
       text,
       model: response.modelVersion ?? config.model,
       citations: [],
+      queries: [],
+      found: [],
       searches: 0,
       inputTokens: usage?.promptTokenCount ?? 0,
       outputTokens: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),

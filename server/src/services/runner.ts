@@ -100,6 +100,8 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
           text: answer.text,
           searches: answer.searches,
           citations: answer.citations,
+          queries: answer.queries ?? [],
+          found: answer.found ?? [],
           mentions,
           sentiments,
           others,

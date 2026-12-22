@@ -4,14 +4,14 @@ import { errors } from '@strapi/utils';
 import type { PluginConfig, ProviderId } from '../config';
 import { findMentions, findSpans } from '../lib/mentions';
 import { PROVIDERS } from '../lib/providers';
-import { brandStats, dailySeries, dayFormatter, promptMatrix, siteStats, untrackedNames, type AnswerRow } from '../lib/stats';
+import { brandStats, dailySeries, dayFormatter, promptMatrix, searchStats, siteStats, untrackedNames, type AnswerRow } from '../lib/stats';
 import { summarize } from '../lib/summary';
 import { PLUGIN_ID, UID } from '../pluginId';
 
 const { ValidationError, NotFoundError } = errors;
 const DAY = 86_400_000;
 const PAGE = 5000;
-const COLUMNS = ['id', 'promptId', 'provider', 'askedAt', 'webSearch', 'searches', 'mentions', 'sentiments', 'others', 'citations', 'cost'];
+const COLUMNS = ['id', 'promptId', 'provider', 'askedAt', 'webSearch', 'searches', 'mentions', 'sentiments', 'others', 'citations', 'queries', 'found', 'cost'];
 
 export interface Filters {
   days: number;
@@ -99,7 +99,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
 
     async citations(filters: Filters) {
       const { brands, now } = await load(filters);
-      return siteStats(now, brands);
+      return { ...siteStats(now, brands), search: searchStats(now, brands) };
     },
 
     async prompts(filters: Filters) {
@@ -133,7 +133,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
         items: rows.map((r: any) => ({
           id: r.documentId, provider: r.provider, model: r.model, askedAt: r.askedAt, attempt: r.attempt,
           ok: r.ok, error: r.error, text: r.text ?? '', webSearch: r.webSearch, searches: r.searches,
-          citations: r.citations ?? [], sentiments: r.sentiments ?? {}, spans: findSpans(r.text ?? '', brands),
+          citations: r.citations ?? [], queries: r.queries ?? [], found: r.found ?? [], sentiments: r.sentiments ?? {}, spans: findSpans(r.text ?? '', brands),
         })),
       };
     },

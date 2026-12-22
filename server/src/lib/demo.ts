@@ -41,6 +41,8 @@ export function demoAnswer(
     text,
     model: 'demo',
     citations: webSearch ? SITES.filter(([, p]) => rnd() < p).map(([url]) => ({ url })) : [],
+    queries: [],
+    found: [],
     searches: webSearch ? 1 : 0,
     inputTokens: 0,
     outputTokens: 0,

@@ -1,14 +1,26 @@
 import type { ProviderConfig, ProviderId } from '../../config';
 
-export interface Citation {
+export interface Page {
   url: string;
   title?: string;
+}
+
+export interface Citation extends Page {
+  /** The passage the model took from the page, when the provider returns it. */
+  quote?: string;
+  /** Where in the answer text the claim this citation backs starts and ends. */
+  start?: number;
+  end?: number;
 }
 
 export interface Answer {
   text: string;
   model: string;
   citations: Citation[];
+  /** What the model typed into web search, in order. */
+  queries: string[];
+  /** Every page the searches returned, cited or not. */
+  found: Page[];
   searches: number;
   inputTokens: number;
   outputTokens: number;

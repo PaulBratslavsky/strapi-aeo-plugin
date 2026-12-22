@@ -59,7 +59,7 @@ export const Citations = () => {
   const rows = all || search ? found : found.slice(0, 25);
 
   return (
-    <Screen title="Citations" subtitle="The sites Claude and OpenAI cite when they answer your prompts. Gemini runs without web search.">
+    <Screen title="Citations" subtitle="The sites Claude and OpenAI cite when they answer your prompts, and what they searched for. Gemini runs without web search.">
       <Flex justifyContent="space-between" gap={3} wrap="wrap">
         <FilterBar />
         <Button
@@ -100,6 +100,44 @@ export const Citations = () => {
           </Scroll>
           {!rows.length && <Muted>No site or page matches.</Muted>}
           {rows.length < found.length && <Flex justifyContent="center" paddingTop={4}><Button variant="tertiary" onClick={() => setAll(true)}>Show all {found.length}</Button></Flex>}
+        </Card>
+      )}
+      {data && data.answers > 0 && !data.search.answers && (
+        <Card title="What the models searched for"><Muted>Search queries, quoted passages and uncited search results are saved from your next run on. Earlier answers don't have them.</Muted></Card>
+      )}
+      {data && data.search.queries.length > 0 && (
+        <Card
+          title="What the models searched for"
+          note={`The web searches run before answering, across ${count(data.search.answers, 'answer')} saved with search details.`}
+          action={<Button variant="tertiary" startIcon={<Download />} onClick={() => downloadCsv('aeo-searches.csv', [['Search', 'Answers'], ...data.search.queries.map((q) => [q.query, q.answers])])}>Export</Button>}
+        >
+          <Scroll>
+            <DataTable>
+              <thead><tr><th scope="col">Search</th><th scope="col" className="n">Answers</th></tr></thead>
+              <tbody>{data.search.queries.map((q) => <tr key={q.query}><td>{q.query}</td><td className="n">{q.answers}</td></tr>)}</tbody>
+            </DataTable>
+          </Scroll>
+        </Card>
+      )}
+      {data && data.search.answers > 0 && data.search.hasOwnSite && (
+        <Card title="Your pages in those searches" note={`The searches returned one of your pages in ${data.search.ownFound} of ${count(data.search.answers, 'answer')}. ${data.search.ownCited} of those answers cited one.`}>
+          {!data.search.passedOver.length && !data.search.quotes.length && <Muted>No page of yours was found and left uncited, and no passage was quoted.</Muted>}
+          {data.search.passedOver.length > 0 && (
+            <Scroll>
+              <DataTable>
+                <thead><tr><th scope="col">Found but not cited</th><th scope="col" className="n">Answers</th></tr></thead>
+                <tbody>{data.search.passedOver.map((p) => <tr key={p.url}><td><a href={p.url} target="_blank" rel="noopener noreferrer nofollow">{p.title || p.url}</a></td><td className="n">{p.answers}</td></tr>)}</tbody>
+              </DataTable>
+            </Scroll>
+          )}
+          {data.search.quotes.length > 0 && (
+            <Scroll>
+              <DataTable>
+                <thead><tr><th scope="col">Passage quoted from your page</th><th scope="col">Page</th><th scope="col" className="n">Answers</th></tr></thead>
+                <tbody>{data.search.quotes.map((q) => <tr key={q.url + q.quote}><td>“{q.quote}”</td><td><a href={q.url} target="_blank" rel="noopener noreferrer nofollow">{q.title || q.url}</a></td><td className="n">{q.answers}</td></tr>)}</tbody>
+              </DataTable>
+            </Scroll>
+          )}
         </Card>
       )}
     </Screen>
