@@ -1,11 +1,31 @@
 {
+  "name": "strapi-plugin-aeo-tracker",
   "version": "0.1.0",
+  "description": "Track how often AI models name your brand and your competitors, inside the Strapi admin.",
   "keywords": [
     "strapi",
     "strapi-plugin",
+    "strapi5",
     "aeo",
-    "answer-engine-optimization"
+    "geo",
+    "answer-engine-optimization",
+    "ai-visibility",
+    "brand-monitoring",
+    "llm"
   ],
+  "license": "MIT",
+  "author": {
+    "name": "Paul Bratslavsky",
+    "url": "https://github.com/PaulBratslavsky"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PaulBratslavsky/strapi-aeo-plugin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PaulBratslavsky/strapi-aeo-plugin/issues"
+  },
+  "homepage": "https://github.com/PaulBratslavsky/strapi-aeo-plugin#readme",
   "type": "commonjs",
   "exports": {
     "./package.json": "./package.json",
@@ -34,7 +54,8 @@
     "verify": "strapi-plugin verify",
     "test:ts:front": "tsc -p admin/tsconfig.json",
     "test:ts:back": "tsc -p server/tsconfig.json --noEmit",
-    "test": "node --import tsx --test server/tests/*.test.ts"
+    "test": "node --import tsx --test server/tests/*.test.ts",
+    "prepublishOnly": "npm test && npm run test:ts:front && npm run test:ts:back && npm run build && npm run verify"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
@@ -68,14 +89,16 @@
     "styled-components": "^6.7.0",
     "@strapi/utils": "^5.67.0"
   },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "strapi": {
     "kind": "plugin",
     "name": "aeo-tracker",
     "displayName": "AEO Tracker",
     "description": "Track how often AI models name your brand and your competitors, inside the Strapi admin."
-  },
-  "name": "strapi-plugin-aeo-tracker",
-  "description": "Track how often AI models name your brand and your competitors, inside the Strapi admin.",
-  "license": "MIT",
-  "author": "Paul"
+  }
 }

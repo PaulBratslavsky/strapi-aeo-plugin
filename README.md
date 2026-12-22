@@ -19,10 +19,10 @@ Names that are also ordinary words need care. "Sanity check", "payload size" and
 
 You need Strapi 5.67 or newer and Node 22 or newer. To try it on another computer, make a new app there first with `npx create-strapi@latest`.
 
-Copy `strapi-plugin-aeo-tracker-0.1.0.tgz` into your Strapi project folder, then run:
+In your Strapi project folder, run:
 
 ```bash
-npm install ./strapi-plugin-aeo-tracker-0.1.0.tgz
+npm install strapi-plugin-aeo-tracker
 ```
 
 Add this to `config/plugins.ts`, inside the object it returns:
@@ -143,6 +143,10 @@ npm run build
 npm pack
 ```
 
+`npm pack` makes a `.tgz` file you can install in a Strapi app with `npm install ./strapi-plugin-aeo-tracker-<version>.tgz`, to try a change before it is published.
+
+To publish a new version, change `version` in `package.json`, then run `npm publish`. It runs the tests, both type checks, the build and `strapi-plugin verify` first, and stops if any of them fails.
+
 - `server/src/lib/providers` has one file for each AI company.
 - `server/src/lib/mentions.ts` decides what counts as a mention.
 - `server/src/lib/stats.ts` holds the math.
@@ -151,4 +155,4 @@ npm pack
 
 ## What was tested
 
-In a new Strapi 5.67 app with SQLite, using stand-in servers that reply in the shape each provider documents: full runs, retries, a wrong key, a declined answer, stopping, a restart during a run, the schedule, permissions and every screen. **No live call was made to Anthropic, Google or OpenAI**, so run one prompt first. PostgreSQL and MySQL were not tested.
+In a new Strapi 5.67 app with SQLite, using stand-in servers that reply in the shape each provider documents: full runs, retries, a wrong key, a declined answer, stopping, a restart during a run, the schedule, permissions and every screen. Live runs were then made against Anthropic, Google and OpenAI in the same app. PostgreSQL and MySQL were not tested, so run one prompt first if you use either.
