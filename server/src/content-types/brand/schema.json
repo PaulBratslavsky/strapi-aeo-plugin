@@ -1,0 +1,47 @@
+{
+  "kind": "collectionType",
+  "collectionName": "aeo_brands",
+  "info": {
+    "singularName": "brand",
+    "pluralName": "brands",
+    "displayName": "AEO brand"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {
+    "content-manager": {
+      "visible": false
+    },
+    "content-type-builder": {
+      "visible": false
+    }
+  },
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "website": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "default": "Headless"
+    },
+    "aliases": {
+      "type": "json"
+    },
+    "ignorePhrases": {
+      "type": "json"
+    },
+    "caseSensitive": {
+      "type": "boolean",
+      "default": false
+    },
+    "isOwn": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

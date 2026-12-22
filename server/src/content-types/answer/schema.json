@@ -1,0 +1,105 @@
+{
+  "kind": "collectionType",
+  "collectionName": "aeo_answers",
+  "info": {
+    "singularName": "answer",
+    "pluralName": "answers",
+    "displayName": "AEO answer"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {
+    "content-manager": {
+      "visible": false
+    },
+    "content-type-builder": {
+      "visible": false
+    }
+  },
+  "indexes": [
+    {
+      "name": "aeo_answers_asked_at_idx",
+      "columns": [
+        "asked_at"
+      ]
+    },
+    {
+      "name": "aeo_answers_prompt_id_idx",
+      "columns": [
+        "prompt_id"
+      ]
+    }
+  ],
+  "attributes": {
+    "runId": {
+      "type": "string"
+    },
+    "promptId": {
+      "type": "string",
+      "required": true
+    },
+    "promptText": {
+      "type": "text"
+    },
+    "provider": {
+      "type": "string",
+      "required": true
+    },
+    "model": {
+      "type": "string"
+    },
+    "attempt": {
+      "type": "integer",
+      "default": 0
+    },
+    "ok": {
+      "type": "boolean",
+      "default": true
+    },
+    "error": {
+      "type": "text"
+    },
+    "text": {
+      "type": "text"
+    },
+    "webSearch": {
+      "type": "boolean",
+      "default": false
+    },
+    "searches": {
+      "type": "integer",
+      "default": 0
+    },
+    "citations": {
+      "type": "json"
+    },
+    "mentions": {
+      "type": "json"
+    },
+    "sentiments": {
+      "type": "json"
+    },
+    "others": {
+      "type": "json"
+    },
+    "inputTokens": {
+      "type": "integer",
+      "default": 0
+    },
+    "outputTokens": {
+      "type": "integer",
+      "default": 0
+    },
+    "cost": {
+      "type": "float"
+    },
+    "askedAt": {
+      "type": "datetime"
+    },
+    "demo": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

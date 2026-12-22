@@ -1,0 +1,54 @@
+{
+  "kind": "collectionType",
+  "collectionName": "aeo_runs",
+  "info": {
+    "singularName": "run",
+    "pluralName": "runs",
+    "displayName": "AEO run"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {
+    "content-manager": {
+      "visible": false
+    },
+    "content-type-builder": {
+      "visible": false
+    }
+  },
+  "attributes": {
+    "status": {
+      "type": "string",
+      "required": true
+    },
+    "trigger": {
+      "type": "string"
+    },
+    "startedAt": {
+      "type": "datetime"
+    },
+    "finishedAt": {
+      "type": "datetime"
+    },
+    "total": {
+      "type": "integer",
+      "default": 0
+    },
+    "succeeded": {
+      "type": "integer",
+      "default": 0
+    },
+    "failed": {
+      "type": "integer",
+      "default": 0
+    },
+    "note": {
+      "type": "text"
+    },
+    "demo": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

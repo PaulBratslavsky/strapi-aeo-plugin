@@ -1,0 +1,134 @@
+# AEO Tracker for Strapi
+
+Track how often AI models name your brand, and your competitors, when people ask them the questions your buyers ask. AEO stands for answer engine optimization.
+
+It runs inside the Strapi 5 admin. You pay Anthropic, Google and OpenAI directly for the calls, with your own keys.
+
+## How it works
+
+1. **You save prompts**, such as "What is the best headless CMS?", and a list of brands.
+2. **A run asks every prompt several times**, to Claude, Gemini and OpenAI. AI answers change each time, so one answer tells you little. Claude and OpenAI can search the web. Gemini can't here, for the reason below.
+3. **Every answer is saved in your Strapi database**, in full, with the pages it cited.
+4. **Each answer is checked for all of your brands at once.** This is plain text matching in code. It is free, and it gives the same result every time. A cited link to strapi.io counts as a citation, not as a mention.
+5. **One small extra call per answer** goes to Claude Haiku. It reads whether each brand was described well, and lists other products that came up.
+6. **The dashboard adds it all up**: the share of answers naming each brand, per AI model and prompt, over time, and the sites that get cited.
+
+Names that are also ordinary words need care. "Sanity check", "payload size" and "contentful paint" don't count as brands, and you can edit those rules for each brand.
+
+## Install it
+
+You need Strapi 5.67 or newer and Node 22 or newer. To try it on another computer, make a new app there first with `npx create-strapi@latest`.
+
+Copy `strapi-plugin-aeo-tracker-0.1.0.tgz` into your Strapi project folder, then run:
+
+```bash
+npm install ./strapi-plugin-aeo-tracker-0.1.0.tgz
+```
+
+Add this to `config/plugins.ts`, inside the object it returns:
+
+```ts
+'aeo-tracker': {
+  enabled: true,
+  config: {
+    demo: env.bool('AEO_DEMO', false),
+  },
+},
+```
+
+**Look around first, for free.** Put `AEO_DEMO=true` in `.env`, then run:
+
+```bash
+npm run build && npm run develop
+```
+
+Open **AEO Tracker** in the admin menu. Demo mode fills the dashboard with made-up answers and makes no API calls.
+
+**Then use real answers.** Take `AEO_DEMO` out of `.env`, add your keys and restart Strapi:
+
+```bash
+ANTHROPIC_API_KEY=
+GEMINI_API_KEY=
+OPENAI_API_KEY=
+```
+
+Any key you leave out only switches that model off. Keep `.env` out of Git. Demo answers never mix with real ones.
+
+Start with one prompt: open it and press **Run this prompt**. After that, **Run now** asks them all.
+
+## What it costs
+
+Nothing runs by itself until you switch the schedule on. The Run now dialog shows the number of calls before you start.
+
+> prompts × runs per prompt × AI models = answers
+
+With the 8 starter prompts, 3 runs and 3 models, one run is **72 answers**, plus 72 small Haiku calls. Every day for 30 days, that is 2,160 answers.
+
+As a rough guide, take a Claude or OpenAI answer that searches once, reads 20,000 tokens and writes 800. At the prices in the config, that is about 6 cents. The 48 Claude and OpenAI answers in a run would then be about $2.80, or about $84 a month if you run it daily. The token counts are an assumption, not a measurement, and Claude may search up to 5 times for one answer. Gemini comes on top.
+
+After your first real run, the dashboard shows an estimate based on your own answers. Gemini has no price in the config, because I couldn't confirm the current one, so add it to get a full estimate. Check your providers' billing pages for the real amounts, and set a spending limit there.
+
+Safety stops:
+
+- A run that would make more than 500 calls is refused (`maxCallsPerRun`).
+- A model that rejects your key, or fails 5 times in a row, is dropped for that run.
+- **Stop** ends a run at once and keeps the answers so far.
+
+## Why Gemini has no web search
+
+Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) (read on December 21, 2026) don't let you store or analyze answers that use its search, or collect the links in them. This plugin does both. So Gemini answers from what the model already knows, and cites no pages. Expect its numbers to change mostly when Google changes the model. Adding search would need Google's written permission.
+
+## What the numbers can and can't show
+
+- **They are API answers.** The ChatGPT, Claude and Gemini apps add their own instructions, memory and location, so people may see other answers there.
+- **They are a sample.** The dashboard gives a likely range beside your number. With few answers, a change of a few points can be chance. Repeated answers to the same prompt are alike, so the real uncertainty is somewhat larger than the range says.
+- **They depend on your prompts.** A prompt that names a brand will nearly always bring that brand up. Use the "Prompts naming no brand" filter for a fairer picture.
+- **They don't show how many people ask.** The APIs don't say how often a question is asked.
+- **Tone is a model's reading**, so treat it as a hint.
+
+## Settings
+
+Everything except brands and prompts is set in `config/plugins.ts`. These are the defaults you are most likely to change:
+
+```ts
+'aeo-tracker': {
+  enabled: true,
+  config: {
+    runsPerPrompt: 3,
+    schedule: { enabled: false, cron: '0 6 * * *', timezone: 'America/Los_Angeles' },
+    maxCallsPerRun: 500,
+    country: 'US', // where web searches come from, not set by default
+    providers: {
+      anthropic: { model: 'claude-sonnet-5-6', maxSearches: 5 },
+      gemini: { model: 'gemini-3.8-flash' }, // add price: { input, output, search }
+      openai: { model: 'gpt-6.2-sol' },
+    },
+    classifier: { enabled: true, model: 'claude-haiku-5-5' },
+  },
+},
+```
+
+- **OpenAI model:** `gpt-6.2-sol` costs about the same as Claude Sonnet. OpenAI also offers `chat-latest`, the quick model ChatGPT uses, which should be closer to ChatGPT but costs more ($5 in and $30 out per million tokens in December 2026). If you change a model, change its `price` too.
+- **Searching:** the models decide for themselves whether to search, as they do in their apps. Each answer shows whether it did.
+- **Several servers:** switch the schedule on for one only, or each will run it.
+
+Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, and who may start runs that cost money.
+
+## Work on the code
+
+```bash
+npm install
+npm test
+npm run build
+npm pack
+```
+
+- `server/src/lib/providers` has one file for each AI company.
+- `server/src/lib/mentions.ts` decides what counts as a mention.
+- `server/src/lib/stats.ts` holds the math.
+- `server/src/services/runner.ts` makes the calls.
+- `admin/src/pages` holds the screens.
+
+## What was tested
+
+In a new Strapi 5.67 app with SQLite, using stand-in servers that reply in the shape each provider documents: full runs, retries, a wrong key, a declined answer, stopping, a restart during a run, the schedule, permissions and every screen. **No live call was made to Anthropic, Google or OpenAI**, so run one prompt first. PostgreSQL and MySQL were not tested.

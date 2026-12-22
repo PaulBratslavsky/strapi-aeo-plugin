@@ -1,0 +1,81 @@
+{
+  "version": "0.1.0",
+  "keywords": [
+    "strapi",
+    "strapi-plugin",
+    "aeo",
+    "answer-engine-optimization"
+  ],
+  "type": "commonjs",
+  "exports": {
+    "./package.json": "./package.json",
+    "./strapi-admin": {
+      "types": "./dist/admin/src/index.d.ts",
+      "source": "./admin/src/index.ts",
+      "import": "./dist/admin/index.mjs",
+      "require": "./dist/admin/index.js",
+      "default": "./dist/admin/index.js"
+    },
+    "./strapi-server": {
+      "types": "./dist/server/src/index.d.ts",
+      "source": "./server/src/index.ts",
+      "import": "./dist/server/index.mjs",
+      "require": "./dist/server/index.js",
+      "default": "./dist/server/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "strapi-plugin build",
+    "watch": "strapi-plugin watch",
+    "watch:link": "strapi-plugin watch:link",
+    "verify": "strapi-plugin verify",
+    "test:ts:front": "tsc -p admin/tsconfig.json",
+    "test:ts:back": "tsc -p server/tsconfig.json",
+    "test": "node --import tsx --test server/tests/*.test.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@google/genai": "^3.12.0",
+    "openai": "^7.80.0"
+  },
+  "devDependencies": {
+    "@strapi/design-system": "^2.6.0",
+    "@strapi/icons": "^2.6.0",
+    "@strapi/sdk-plugin": "^6.1.1",
+    "@strapi/strapi": "^5.67.0",
+    "@strapi/typescript-utils": "^5.67.0",
+    "@strapi/utils": "^5.67.0",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "prettier": "^3.10.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6",
+    "styled-components": "^6.7.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "@strapi/design-system": "^2.6.0",
+    "@strapi/icons": "^2.6.0",
+    "@strapi/strapi": "^5.67.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6",
+    "styled-components": "^6.7.0",
+    "@strapi/utils": "^5.67.0"
+  },
+  "strapi": {
+    "kind": "plugin",
+    "name": "aeo-tracker",
+    "displayName": "AEO Tracker",
+    "description": "Track how often AI models name your brand and your competitors, inside the Strapi admin."
+  },
+  "name": "strapi-plugin-aeo-tracker",
+  "description": "Track how often AI models name your brand and your competitors, inside the Strapi admin.",
+  "license": "MIT",
+  "author": "Paul"
+}
