@@ -16,7 +16,8 @@ interface Changes {
 interface Result {
   brands: Changes;
   prompts: Changes;
-  addedAsCompetitor: string | null;
+  addedAsCompetitor: string[];
+  ownKept: string | null;
 }
 
 const size = (items: unknown) => (Array.isArray(items) ? items.length : 0);
@@ -57,15 +58,20 @@ export const TransferCard = () => {
     setBusy(true);
     try {
       const { data } = await post<Result>(`/${PLUGIN_ID}/setup`, file!.data);
-      const own = data.addedAsCompetitor ? ` ${data.addedAsCompetitor} was added as a competitor, because your own brand is already set.` : '';
+      const extra = data.addedAsCompetitor;
+      const own = [
+        data.ownKept && ` Your own brand, ${data.ownKept}, was left as it is.`,
+        extra.length > 0 && ` Added as ${extra.length > 1 ? 'competitors' : 'a competitor'}, because your own brand is already set: ${extra.join(', ')}.`,
+      ].filter(Boolean).join('');
       toggleNotification({
         type: 'success',
         message: `Prompts: ${data.prompts.added} added, ${data.prompts.updated} updated. Brands: ${data.brands.added} added, ${data.brands.updated} updated.${own}`,
       });
       setFile(null);
       changed();
-    } catch (error) {
-      fail(errorText(error));
+    } catch (error: any) {
+      const tooBig = (error?.status ?? error?.response?.status) === 413;
+      fail(tooBig ? 'This file is larger than this Strapi accepts. Raise jsonLimit for strapi::body in config/middlewares, then try again.' : errorText(error));
     } finally {
       setBusy(false);
     }
@@ -87,7 +93,7 @@ export const TransferCard = () => {
           <Modal.Body>
             <Flex direction="column" alignItems="flex-start" gap={3}>
               <Typography><b>{file?.name}</b> has {count(size(file?.data.prompts), 'prompt')} and {count(size(file?.data.brands), 'brand')}.</Typography>
-              <Typography>New ones are added. Ones you already have are updated to match the file. Nothing is deleted, and your own brand stays the same.</Typography>
+              <Typography>New ones are added. Ones you already have are updated to match the file. Nothing is deleted, and your own brand is left as it is.</Typography>
             </Flex>
           </Modal.Body>
           <Modal.Footer>

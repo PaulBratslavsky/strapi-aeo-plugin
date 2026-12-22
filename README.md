@@ -120,9 +120,11 @@ Under **Settings > Roles**, you can choose who may see the dashboard, who may ch
 
 Open **Runs and setup** and press **Export** to download your prompts and brands as a JSON file. On the other Strapi, press **Import** and pick that file.
 
-- New prompts and brands are added. Ones with the same wording or name are updated to match the file. Nothing is deleted.
-- Which brand is yours does not change. If the file's own brand is new to that Strapi, it is added as a competitor.
+- New prompts and brands are added. Competitors with the same name are updated to match the file. Nothing is deleted.
+- Prompts match when the wording is the same, ignoring capital letters. They keep the wording they have, and only the topic and whether they are active are updated.
+- Your own brand is left as it is, even if the file has different details for it. If the file's own brand is new to that Strapi, it is added as a competitor.
 - API keys, saved answers and settings from `config/plugins.ts` are not in the file.
+- Strapi accepts up to 1 MB of JSON by default. For a larger file, raise `jsonLimit` for `strapi::body` in `config/middlewares.ts`.
 
 ## Work on the code
 

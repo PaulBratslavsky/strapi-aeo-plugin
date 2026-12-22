@@ -3,7 +3,6 @@ import { errors } from '@strapi/utils';
 const { ValidationError } = errors;
 export const FORMAT = 'aeo-tracker';
 export const VERSION = 1;
-const MOST = { brands: 200, prompts: 1000 };
 
 const keyOf = (value: unknown) => (typeof value === 'string' ? value.trim().toLowerCase() : '');
 
@@ -14,11 +13,10 @@ export function readTransfer(input: any): { brands: any[]; prompts: any[] } {
   const read = (name: 'brands' | 'prompts', field: string) => {
     const items = input[name] ?? [];
     if (!Array.isArray(items)) throw new ValidationError(`The ${name} in this file are not a list`);
-    if (items.length > MOST[name]) throw new ValidationError(`A file can hold up to ${MOST[name]} ${name}`);
     const seen = new Set<string>();
-    return items.filter((item: any) => {
+    return items.filter((item: any, index: number) => {
       const key = keyOf(item?.[field]);
-      if (!key) throw new ValidationError(`One of the ${name} in this file has no ${field}`);
+      if (!key) throw new ValidationError(`Number ${index + 1} in the list of ${name} has no ${field}. Nothing was imported.`);
       return !seen.has(key) && seen.add(key);
     });
   };

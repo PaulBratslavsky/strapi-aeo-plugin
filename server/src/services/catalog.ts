@@ -29,6 +29,13 @@ const list = (value: unknown, label: string): string[] => {
   return [...new Set(value.map((v: string) => v.trim()).filter(Boolean))].slice(0, 50).map((v) => v.slice(0, 100));
 };
 
+/** Text such as "false" would otherwise count as true. */
+const flag = (value: unknown, fallback: boolean, label: string): boolean => {
+  if (value == null) return fallback;
+  if (typeof value !== 'boolean') throw new ValidationError(`${label} must be true or false`);
+  return value;
+};
+
 /** Says which item in an import file is wrong. */
 const checked = async <T>(name: string, check: () => T | Promise<T>): Promise<T> => {
   try {
@@ -72,7 +79,7 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
         kind: KINDS.includes(input.kind) ? input.kind : 'Headless',
         aliases: list(input.aliases, 'Other spellings'),
         ignorePhrases: list(input.ignorePhrases, 'Phrases to ignore'),
-        caseSensitive: !!input.caseSensitive,
+        caseSensitive: flag(input.caseSensitive, false, 'caseSensitive'),
       };
     },
 
@@ -137,7 +144,7 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
       const text = typeof input?.text === 'string' ? input.text.trim() : '';
       if (!text || text.length > MAX_PROMPT) throw new ValidationError(`Enter a prompt of 1 to ${MAX_PROMPT} characters`);
       const topic = typeof input.topic === 'string' ? input.topic.trim().slice(0, 60) : '';
-      return { text, topic: topic || 'General', active: input.active !== false };
+      return { text, topic: topic || 'General', active: flag(input.active, true, 'active') };
     },
 
     async createPrompts(items: unknown) {
@@ -182,19 +189,25 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
       };
     },
 
-    /** Adds what is new and updates what matches. Never deletes, and never changes which brand is yours. */
+    /** Adds what is new and updates what matches. Never deletes, and leaves your own brand alone. */
     async importSetup(input: unknown) {
       const file = readTransfer(input);
-      const result = { brands: { added: 0, updated: 0 }, prompts: { added: 0, updated: 0 }, addedAsCompetitor: null as string | null };
+      const result = { brands: { added: 0, updated: 0 }, prompts: { added: 0, updated: 0 }, addedAsCompetitor: [] as string[], ownKept: null as string | null };
       await strapi.db.transaction(async () => {
-        const brandIds = new Map((await this.brands()).map((b) => [b.name.toLowerCase(), b.id]));
+        const current = await this.brands();
+        const brandIds = new Map(current.map((b) => [b.name.toLowerCase(), b.id]));
+        const own = current.find((b) => b.isOwn);
         for (const item of file.brands) {
           const id = brandIds.get(item.name.trim().toLowerCase());
           const data = await checked(item.name, () => this.cleanBrand(item, id));
+          if (id && id === own?.id) {
+            result.ownKept = own.name;
+            continue;
+          }
           if (id) await docs(UID.brand).update({ documentId: id, data });
           else {
             await docs(UID.brand).create({ data: { ...data, isOwn: false } });
-            if (item.isOwn) result.addedAsCompetitor = data.name;
+            if (item.isOwn) result.addedAsCompetitor.push(data.name);
           }
           result.brands[id ? 'updated' : 'added'] += 1;
         }
@@ -207,8 +220,9 @@ const catalog = ({ strapi }: { strapi: Core.Strapi }) => {
           else await docs(UID.prompt).create({ data: { text, topic, active } });
           result.prompts[id ? 'updated' : 'added'] += 1;
         }
+        // Inside the transaction, so an error always means that nothing was imported.
+        if (result.brands.added || result.brands.updated) await this.recount();
       });
-      if (file.brands.length) await this.recount();
       return result;
     },
 
