@@ -6,4 +6,5 @@ export const PERMISSIONS = {
   read: permission('read'),
   edit: permission('edit'),
   run: permission('run'),
+  settings: permission('settings'),
 };

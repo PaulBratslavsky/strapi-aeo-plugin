@@ -33,14 +33,14 @@ export const Setup = () => {
   const { settings: s, version, status } = useShared();
   const { data: runs } = useApi<RunRow[]>(`/runs?v=${version}&r=${status.running}`);
   return (
-    <Screen title="Runs and setup" subtitle="These settings come from the plugin config file. Restart Strapi after you change them.">
+    <Screen title="Runs and setup" subtitle="API keys are under Settings > AEO Tracker. The rest comes from the plugin config file and needs a restart.">
       <Columns>
-        <Card title="AI models" note="Keys are read from .env on the server and never reach this page">
+        <Card title="AI models" note="Keys come from Settings > AEO Tracker, or from .env">
           <Pairs>
             {s.providers.map((p) => (
               <div key={p.id}>
                 <dt>{p.label}</dt>
-                <dd>{p.model}<br />{!p.enabled ? 'Switched off' : s.demo ? 'Demo mode, no calls' : p.hasKey ? 'Key found' : `${p.envVar} is missing`}. {p.webSearch ? 'Can search the web.' : 'No web search, because of Google\'s terms.'}</dd>
+                <dd>{p.model}<br />{!p.enabled ? 'Switched off' : s.demo ? 'Demo mode, no calls' : p.hasKey ? 'Key found' : 'No API key'}. {p.webSearch ? 'Can search the web.' : 'No web search, because of Google\'s terms.'}</dd>
               </div>
             ))}
             <div><dt>Tone check</dt><dd>{s.classifier.enabled ? s.classifier.model : 'Off'}</dd></div>

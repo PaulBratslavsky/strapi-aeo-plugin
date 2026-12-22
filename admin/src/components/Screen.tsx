@@ -53,7 +53,7 @@ export const Screen = ({ title, subtitle, back, action, children }: { title: str
           )}
           {!settings.demo && missing.length > 0 && (
             <Notice>
-              <b>{missing.map((p) => p.label).join(' and ')} will be skipped.</b> Add {missing.map((p) => p.envVar).join(' and ')} to <code>.env</code> and restart Strapi.
+              <b>{missing.map((p) => p.label).join(' and ')} will be skipped.</b> Add {missing.length > 1 ? 'their API keys' : 'its API key'} under Settings &gt; AEO Tracker.
             </Notice>
           )}
           {children}

@@ -138,8 +138,8 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
 
     /** What the admin may know about the config. Keys never leave the server, only whether one is set. */
     async settings() {
-      const c = config();
-      const ready: ProviderId[] = strapi.plugin(PLUGIN_ID).service('runner').readyProviders();
+      const c: PluginConfig = await strapi.plugin(PLUGIN_ID).service('keys').config();
+      const ready: ProviderId[] = strapi.plugin(PLUGIN_ID).service('runner').readyIn(c);
       const prompts = await catalog().prompts();
       const active = prompts.filter((p: any) => p.active).length;
       const averages = await Promise.all(

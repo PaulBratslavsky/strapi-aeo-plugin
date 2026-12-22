@@ -41,14 +41,14 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
   const config = () => strapi.config.get(`plugin::${PLUGIN_ID}`) as PluginConfig;
   const docs = (uid: string) => strapi.documents(uid as any) as any;
   const catalog = () => strapi.plugin(PLUGIN_ID).service('catalog');
-  const readyProviders = () =>
+  const configWithKeys = (): Promise<PluginConfig> => strapi.plugin(PLUGIN_ID).service('keys').config();
+  const readyIn = (settings: PluginConfig) =>
     (Object.keys(PROVIDERS) as ProviderId[]).filter((id) => {
-      const p = config().providers[id];
-      return p?.enabled && (config().demo || !!p.apiKey);
+      const p = settings.providers[id];
+      return p?.enabled && (settings.demo || !!p.apiKey);
     });
 
-  async function askOnce(runId: string, id: ProviderId, job: Job, brands: Brand[], signal: AbortSignal) {
-    const settings = config();
+  async function askOnce(settings: PluginConfig, runId: string, id: ProviderId, job: Job, brands: Brand[], signal: AbortSignal) {
     const provider = PROVIDERS[id];
     const base = {
       runId,
@@ -118,13 +118,13 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
     }
   }
 
-  async function runProvider(state: Current, id: ProviderId, jobs: Job[], brands: Brand[], notes: string[]) {
+  async function runProvider(settings: PluginConfig, state: Current, id: ProviderId, jobs: Job[], brands: Brand[], notes: string[]) {
     const queue = [...jobs];
     let failuresInRow = 0;
     const worker = async () => {
       while (queue.length && !state.abort.signal.aborted) {
         const job = queue.shift()!;
-        const failure = await askOnce(state.runId, id, job, brands, state.abort.signal);
+        const failure = await askOnce(settings, state.runId, id, job, brands, state.abort.signal);
         if (!failure) {
           state.succeeded += 1;
           failuresInRow = 0;
@@ -139,14 +139,14 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
         }
       }
     };
-    await Promise.all(Array.from({ length: config().concurrency }, worker));
+    await Promise.all(Array.from({ length: settings.concurrency }, worker));
   }
 
-  async function work(state: Current, jobs: Job[], providers: ProviderId[], brands: Brand[]) {
+  async function work(settings: PluginConfig, state: Current, jobs: Job[], providers: ProviderId[], brands: Brand[]) {
     const notes: string[] = [];
     let status = 'finished';
     try {
-      const results = await Promise.allSettled(providers.map((id) => runProvider(state, id, jobs, brands, notes)));
+      const results = await Promise.allSettled(providers.map((id) => runProvider(settings, state, id, jobs, brands, notes)));
       const broken = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
       if (state.abort.signal.aborted) status = 'stopped';
       else if (broken) throw broken.reason;
@@ -169,16 +169,17 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
   }
 
   return {
-    readyProviders,
+    readyIn,
 
     async start(options: { trigger: 'manual' | 'schedule'; promptIds?: string[] }) {
       if (current || starting) throw new ApplicationError('A run is already going');
       starting = true;
       try {
-        const settings = config();
-        const providers = readyProviders();
+        // Read once, so a key changed during a run applies from the next one.
+        const settings = await configWithKeys();
+        const providers = readyIn(settings);
         if (!providers.length) {
-          throw new ValidationError(`No AI model is ready. Set ${Object.values(PROVIDERS).map((p) => p.envVar).join(', ')} in .env, then restart Strapi.`);
+          throw new ValidationError(`No AI model is ready. Add an API key under Settings > AEO Tracker.`);
         }
         const prompts = (await catalog().prompts()).filter((p: any) => (options.promptIds ? options.promptIds.includes(p.id) : p.active));
         if (!prompts.length) throw new ValidationError('There are no active prompts to run');
@@ -197,7 +198,7 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
         const brands = await catalog().brands();
         const state: Current = { runId: run.documentId, total, succeeded: 0, failed: 0, startedAt, abort: new AbortController(), finished: Promise.resolve() };
         current = state;
-        state.finished = work(state, jobs, providers, brands);
+        state.finished = work(settings, state, jobs, providers, brands);
         return this.status();
       } finally {
         starting = false;

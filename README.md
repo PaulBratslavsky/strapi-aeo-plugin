@@ -52,6 +52,8 @@ GEMINI_API_KEY=
 OPENAI_API_KEY=
 ```
 
+Or add the keys in the admin, under **Settings > AEO Tracker > API keys**. A key saved there is used instead of the one in `.env`, from the next run, with no restart. It is stored encrypted, using your app's `ENCRYPTION_KEY` (or the admin JWT secret if that is not set). If you change that secret, enter the keys again.
+
 Any key you leave out only switches that model off. Keep `.env` out of Git. Demo answers never mix with real ones.
 
 Start with one prompt: open it and press **Run this prompt**. After that, **Run now** asks them all.
@@ -88,7 +90,7 @@ Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) (read on Dec
 
 ## Settings
 
-Everything except brands and prompts is set in `config/plugins.ts`. These are the defaults you are most likely to change:
+Everything except brands, prompts and API keys is set in `config/plugins.ts`. These are the defaults you are most likely to change:
 
 ```ts
 'aeo-tracker': {
@@ -112,7 +114,7 @@ Everything except brands and prompts is set in `config/plugins.ts`. These are th
 - **Searching:** the models decide for themselves whether to search, as they do in their apps. Each answer shows whether it did.
 - **Several servers:** switch the schedule on for one only, or each will run it.
 
-Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, and who may start runs that cost money.
+Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, who may start runs that cost money, and who may manage API keys.
 
 ## Work on the code
 
