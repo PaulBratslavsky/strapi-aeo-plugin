@@ -87,19 +87,20 @@ const DemoField = ({ demo, schedule, onChange }: { demo: boolean; schedule: bool
     const next = event.target.checked;
     setBusy(true);
     try {
-      await put(`/${PLUGIN_ID}/configuration/demo`, { demo: next });
-      onChange();
-      toggleNotification({ type: 'success', message: next ? 'Demo mode is on' : 'Demo mode is off. Runs now make paid calls.' });
+      const { data } = await put<{ demo: boolean }>(`/${PLUGIN_ID}/configuration/demo`, { demo: next });
+      toggleNotification({ type: 'success', message: data.demo ? 'Demo mode is on' : 'Demo mode is off. Runs now make paid calls.' });
     } catch (error) {
       toggleNotification({ type: 'danger', message: errorText(error) });
     } finally {
+      // Show what is saved now, whether or not the change went through.
+      onChange();
       setBusy(false);
     }
   };
 
   const hint = demo
-    ? 'The dashboard shows made-up answers, and runs make no API calls. Your real answers are kept.'
-    : `The dashboard shows your real answers, and runs make paid calls with the keys below.${schedule ? ' The schedule is on, so runs also start by themselves.' : ''}`;
+    ? 'The dashboard shows made-up answers, and runs make no API calls. Your real answers are kept. It can only be switched while no run is going.'
+    : `The dashboard shows your real answers, and runs make paid calls with the keys below. It can only be switched while no run is going.${schedule ? ' The schedule is on, so runs also start by themselves.' : ''}`;
   return (
     <Field.Root name="demo" hint={hint}>
       <Field.Label>Demo mode</Field.Label>

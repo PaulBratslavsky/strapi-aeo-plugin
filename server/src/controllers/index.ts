@@ -62,7 +62,8 @@ const runs = ({ strapi }: { strapi: Core.Strapi }) => ({
     const ids = ctx.request.body?.promptIds;
     const promptIds = Array.isArray(ids) ? ids.filter((i: unknown): i is string => typeof i === 'string') : undefined;
     ctx.status = 202;
-    ctx.body = await service(strapi, 'runner').start({ trigger: 'manual', promptIds });
+    const demo = ctx.request.body?.demo;
+    ctx.body = await service(strapi, 'runner').start({ trigger: 'manual', promptIds, expectDemo: typeof demo === 'boolean' ? demo : undefined });
   },
   async status(ctx: any) {
     ctx.body = service(strapi, 'runner').status();

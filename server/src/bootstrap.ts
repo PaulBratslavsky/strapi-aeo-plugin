@@ -11,7 +11,7 @@ const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
   const runner = strapi.plugin(PLUGIN_ID).service('runner');
   await runner.closeInterrupted();
   await strapi.plugin(PLUGIN_ID).service('catalog').seed();
-  await runner.fillDemo();
+  if (await strapi.plugin(PLUGIN_ID).service('settings').demo()) await runner.fillDemo();
 
   const { schedule } = strapi.config.get(`plugin::${PLUGIN_ID}`) as PluginConfig;
   if (!schedule.enabled) return;
