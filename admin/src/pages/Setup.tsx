@@ -1,6 +1,7 @@
 import { styled } from 'styled-components';
 
 import { Screen } from '../components/Screen';
+import { TransferCard } from '../components/TransferCard';
 import { Card, Columns, DataTable, Muted, Scroll, Tag } from '../components/ui';
 import { count, money, when } from '../lib/format';
 import { useApi } from '../lib/hooks';
@@ -56,6 +57,7 @@ export const Setup = () => {
           </Pairs>
         </Card>
       </Columns>
+      <TransferCard />
       <Card title="Latest runs">
         {runs?.length ? (
           <Scroll>

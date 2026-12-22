@@ -27,8 +27,11 @@ const cell = (value: unknown) => {
   return `"${safe.replace(/"/g, '""')}"`;
 };
 
-export function downloadCsv(name: string, rows: unknown[][]) {
-  const blob = new Blob([rows.map((r) => r.map(cell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+export const downloadCsv = (name: string, rows: unknown[][]) =>
+  download(name, rows.map((r) => r.map(cell).join(',')).join('\n'), 'text/csv;charset=utf-8');
+
+export function download(name: string, text: string, type: string) {
+  const blob = new Blob([text], { type });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = name;

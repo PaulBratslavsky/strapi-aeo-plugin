@@ -116,6 +116,14 @@ Everything except brands, prompts and API keys is set in `config/plugins.ts`. Th
 
 Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, who may start runs that cost money, and who may manage API keys.
 
+## Move your setup to another Strapi
+
+Open **Runs and setup** and press **Export** to download your prompts and brands as a JSON file. On the other Strapi, press **Import** and pick that file.
+
+- New prompts and brands are added. Ones with the same wording or name are updated to match the file. Nothing is deleted.
+- Which brand is yours does not change. If the file's own brand is new to that Strapi, it is added as a competitor.
+- API keys, saved answers and settings from `config/plugins.ts` are not in the file.
+
 ## Work on the code
 
 ```bash

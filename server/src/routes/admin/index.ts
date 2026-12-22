@@ -24,6 +24,8 @@ export default () => ({
     route('POST', '/brands', 'catalog.createBrand', ACTIONS.edit),
     route('PUT', '/brands/:id', 'catalog.updateBrand', ACTIONS.edit),
     route('DELETE', '/brands/:id', 'catalog.deleteBrand', ACTIONS.edit),
+    route('GET', '/setup', 'catalog.exportSetup', ACTIONS.read),
+    route('POST', '/setup', 'catalog.importSetup', ACTIONS.edit),
     route('GET', '/keys', 'keys.list', ACTIONS.settings),
     route('PUT', '/keys/:provider', 'keys.save', ACTIONS.settings),
     route('DELETE', '/keys/:provider', 'keys.remove', ACTIONS.settings),
