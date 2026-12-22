@@ -122,7 +122,7 @@ Under **Settings > Roles**, you can choose who may see the dashboard, who may ch
 
 **Report** turns one run into a written summary: how often your brand is named, where it does well, where it is missing, the sites that get cited, and what to keep in mind. Pick a run, then print it, copy it or download it as Markdown. The text is put together in code from the saved answers, so it makes no API calls.
 
-It compares a run with the finished run before it, but only on prompts and AI models that both runs asked.
+It compares a run with the finished run before it, but only on prompts and exact AI models that both runs asked. A printed, copied or downloaded report says so itself when it shows demo data or a run that had not finished.
 
 ## Move your setup to another Strapi
 

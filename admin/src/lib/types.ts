@@ -142,7 +142,9 @@ export interface ReportSection {
 }
 
 export interface ReportData {
-  run: { id: string; status: string; startedAt: string; total: number; succeeded: number; failed: number };
+  run: { id: string; status: string; startedAt: string; total: number; succeeded: number; failed: number; demo: boolean };
+  /** Warnings that must travel with the report: demo data, a run still going. */
+  notices: string[];
   brand: string | null;
   sections: ReportSection[];
 }

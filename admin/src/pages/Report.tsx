@@ -38,6 +38,13 @@ const Document = styled.article`
   li {
     margin-bottom: 4px;
   }
+  p[role='note'] {
+    font-weight: 600;
+    border: 1px solid ${({ theme }) => (theme as any).colors.warning600};
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin: 12px 0;
+  }
 `;
 
 export const Report = () => {
@@ -47,13 +54,13 @@ export const Report = () => {
   const page = useRef<HTMLElement>(null);
   const wanted = params.get('run') ?? '';
   const { data: runs } = useApi<RunRow[]>(`/runs?v=${version}&r=${status.running}`);
-  const { data, error } = useApi<{ data: ReportData | null }>(`/report?run=${encodeURIComponent(wanted)}&v=${version}&r=${status.running}`);
+  const { data, error, reload } = useApi<{ data: ReportData | null }>(`/report?run=${encodeURIComponent(wanted)}&v=${version}&r=${status.running}`);
   if (error && !data) return <LoadError message={error} />;
 
   const report = data?.data;
   const title = `How often AI names ${report?.brand ?? 'your brand'}`;
   const subtitle = report ? `Run of ${when(report.run.startedAt)}. ${count(report.run.succeeded, 'answer')} from ${count(report.run.total, 'call')}${report.run.failed ? `, ${report.run.failed} failed` : ''}.` : '';
-  const markdown = () => toMarkdown(title, subtitle, report!.sections);
+  const markdown = () => toMarkdown(title, subtitle, report!.notices, report!.sections);
   const ready = !!report?.sections.length;
 
   const pick = (id: string | number) =>
@@ -87,12 +94,18 @@ export const Report = () => {
               <Button variant="tertiary" startIcon={<Download />} disabled={!ready} onClick={() => download(`aeo-report-${report.run.startedAt.slice(0, 10)}.md`, markdown(), 'text/markdown;charset=utf-8')}>Download</Button>
             </Flex>
           </Flex>
-          {report.run.status === 'running' && <Notice><b>This run is still going.</b> The report covers the answers so far and will change.</Notice>}
+          {error && (
+            <Notice role="alert">
+              <b>That run could not be loaded.</b> {error} {wanted && wanted !== report.run.id ? `Still showing the run of ${when(report.run.startedAt)}.` : ''}{' '}
+              <Button variant="tertiary" size="S" onClick={reload}>Try again</Button>
+            </Notice>
+          )}
           {!ready ? <Empty title="Nothing to report yet">This run has no usable answers.</Empty> : (
             <Card>
               <Document ref={page}>
                 <h1>{title}</h1>
                 <p>{subtitle}</p>
+                {report.notices.map((n) => <p role="note" key={n}>{n}</p>)}
                 {report.sections.map((s) => (
                   <section key={s.title}>
                     <h2>{s.title}</h2>
@@ -101,7 +114,7 @@ export const Report = () => {
                       <Scroll>
                         <DataTable>
                           <thead><tr>{s.table.head.map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead>
-                          <tbody>{s.table.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+                          <tbody>{s.table.rows.map((r, row) => <tr key={row}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
                         </DataTable>
                       </Scroll>
                     )}

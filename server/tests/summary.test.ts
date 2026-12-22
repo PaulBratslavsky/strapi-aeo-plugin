@@ -37,6 +37,17 @@ test('runs are compared only on questions they share', () => {
   assert.doesNotMatch(text([answer('old', 'anthropic', ['o'])]), /went from/);
 });
 
+test('a changed model is not compared, and demo or skipped calls are stated', () => {
+  const now = [answer('a', 'anthropic', ['o'], { model: 'new' })];
+  const overall = (previous: RunAnswer[]) => find(run(now, { previous }), 'Overall')!.text!.join(' ');
+  assert.doesNotMatch(overall([answer('a', 'anthropic', [], { model: 'old' })]), /went from/);
+  assert.match(overall([answer('a', 'anthropic', [], { model: 'new' })]), /went from 0% to 100%/);
+  const notes = find(run(now, { demo: true, skipped: { calls: 2, note: 'Claude stopped early.' } }), 'Good to know')!.bullets!.join(' ');
+  assert.match(notes, /made-up sample answers/);
+  assert.doesNotMatch(notes, /AI companies/);
+  assert.match(notes, /2 calls were never made\. Claude stopped early\./);
+});
+
 test('failed calls, missing prices and prompts naming you are pointed out', () => {
   const s = run([answer('a', 'gemini', ['o'], { cost: null }), answer('a', 'anthropic', ['o'])], { failed: [{ provider: 'gemini', error: 'x' }], namesOwn: () => true });
   const notes = find(s, 'Good to know')!.bullets!.join(' ');
