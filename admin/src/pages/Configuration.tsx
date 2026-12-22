@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 
-import { Box, Button, Field, Flex, TextInput, Typography } from '@strapi/design-system';
+import { Box, Button, Field, Flex, TextInput, Toggle, Typography } from '@strapi/design-system';
 import { Layouts, Page, useFetchClient, useNotification } from '@strapi/strapi/admin';
 
 import { errorText } from '../lib/format';
@@ -28,7 +28,7 @@ const KeyField = ({ row, onChange }: { row: KeyRow; onChange: () => void }) => {
   const { toggleNotification } = useNotification();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
-  const path = `/${PLUGIN_ID}/keys/${row.id}`;
+  const path = `/${PLUGIN_ID}/configuration/keys/${row.id}`;
 
   const send = async (request: () => Promise<unknown>, message: string) => {
     setBusy(true);
@@ -78,32 +78,71 @@ const KeyField = ({ row, onChange }: { row: KeyRow; onChange: () => void }) => {
   );
 };
 
-const Keys = () => {
-  const { data, error, reload } = useApi<{ demo: boolean; providers: KeyRow[] }>('/keys');
+const DemoField = ({ demo, schedule, onChange }: { demo: boolean; schedule: boolean; onChange: () => void }) => {
+  const { put } = useFetchClient();
+  const { toggleNotification } = useNotification();
+  const [busy, setBusy] = useState(false);
+
+  const change = async (event: ChangeEvent<HTMLInputElement>) => {
+    const next = event.target.checked;
+    setBusy(true);
+    try {
+      await put(`/${PLUGIN_ID}/configuration/demo`, { demo: next });
+      onChange();
+      toggleNotification({ type: 'success', message: next ? 'Demo mode is on' : 'Demo mode is off. Runs now make paid calls.' });
+    } catch (error) {
+      toggleNotification({ type: 'danger', message: errorText(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hint = demo
+    ? 'The dashboard shows made-up answers, and runs make no API calls. Your real answers are kept.'
+    : `The dashboard shows your real answers, and runs make paid calls with the keys below.${schedule ? ' The schedule is on, so runs also start by themselves.' : ''}`;
+  return (
+    <Field.Root name="demo" hint={hint}>
+      <Field.Label>Demo mode</Field.Label>
+      <Toggle onLabel="On" offLabel="Off" checked={demo} disabled={busy} onChange={change} />
+      <Field.Hint />
+    </Field.Root>
+  );
+};
+
+const Settings = () => {
+  const { data, error, reload } = useApi<{ demo: boolean; schedule: boolean; providers: KeyRow[] }>('/configuration');
   if (error) return <Page.Error />;
   if (!data) return <Page.Loading />;
   return (
     <Page.Main>
-      <Page.Title>API keys | AEO Tracker</Page.Title>
-      <Layouts.Header title="API keys" subtitle="A key saved here is used instead of the one in .env. It is encrypted and never shown again." />
+      <Page.Title>Configuration | AEO Tracker</Page.Title>
+      <Layouts.Header title="AEO Tracker" subtitle="What you set here is used instead of .env and the config file, with no restart." />
       <Layouts.Content>
-        <Box background="neutral0" hasRadius shadow="tableShadow" padding={6}>
-          <Flex direction="column" alignItems="stretch" gap={6}>
-            {data.demo && <Typography textColor="warning700">Demo mode is on. Keys saved here are used once you switch it off.</Typography>}
-            {data.providers.map((row) => (
-              <KeyField key={row.id} row={row} onChange={reload} />
-            ))}
-          </Flex>
-        </Box>
+        <Flex direction="column" alignItems="stretch" gap={6}>
+          <Box background="neutral0" hasRadius shadow="tableShadow" padding={6}>
+            <DemoField demo={data.demo} schedule={data.schedule} onChange={reload} />
+          </Box>
+          <Box background="neutral0" hasRadius shadow="tableShadow" padding={6}>
+            <Flex direction="column" alignItems="stretch" gap={6}>
+              <Flex direction="column" alignItems="flex-start" gap={1}>
+                <Typography variant="delta" tag="h2">API keys</Typography>
+                <Typography textColor="neutral600">Keys are encrypted and never shown again.{data.demo ? ' They are not used while demo mode is on.' : ''}</Typography>
+              </Flex>
+              {data.providers.map((row) => (
+                <KeyField key={row.id} row={row} onChange={reload} />
+              ))}
+            </Flex>
+          </Box>
+        </Flex>
       </Layouts.Content>
     </Page.Main>
   );
 };
 
-const ApiKeys = () => (
+const Configuration = () => (
   <Page.Protect permissions={PERMISSIONS.settings as any}>
-    <Keys />
+    <Settings />
   </Page.Protect>
 );
 
-export default ApiKeys;
+export default Configuration;

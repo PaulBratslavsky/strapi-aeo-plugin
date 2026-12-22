@@ -17,10 +17,10 @@ const plugin: StrapiApp['appPlugins'][string] = {
     app.addSettingsLink(
       { id: PLUGIN_ID, intlLabel: { id: `${PLUGIN_ID}.name`, defaultMessage: 'AEO Tracker' } },
       {
-        id: 'api-keys',
-        to: `${PLUGIN_ID}/api-keys`,
-        intlLabel: { id: `${PLUGIN_ID}.settings.api-keys`, defaultMessage: 'API keys' },
-        Component: () => import('./pages/ApiKeys'),
+        id: 'configuration',
+        to: `${PLUGIN_ID}/configuration`,
+        intlLabel: { id: `${PLUGIN_ID}.settings.configuration`, defaultMessage: 'Configuration' },
+        Component: () => import('./pages/Configuration'),
         permissions: PERMISSIONS.settings as any,
       }
     );
