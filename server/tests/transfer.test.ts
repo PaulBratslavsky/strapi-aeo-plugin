@@ -16,3 +16,12 @@ test('files that are not exports are refused', () => {
     assert.throws(() => readTransfer(bad), { name: 'ValidationError' });
   }
 });
+
+test('an item without a name is pointed out by its place', () => {
+  assert.throws(() => readTransfer(file({ brands: [{ name: 'Acme' }, {}] })), /Number 2 in the list of brands has no name/);
+});
+
+test('a large export can be read back', () => {
+  const prompts = Array.from({ length: 1500 }, (_, i) => ({ text: `Prompt ${i}` }));
+  assert.equal(readTransfer(file({ prompts })).prompts.length, 1500);
+});
