@@ -81,11 +81,13 @@ export const SharedProvider = ({ children }: { children: ReactNode }) => {
 
   const start = async (promptIds?: string[]) => {
     try {
-      const { data } = await clientRef.current.post<RunStatus>(`/${PLUGIN_ID}/runs`, promptIds ? { promptIds } : {});
+      // Says which kind of run was confirmed, so a mode switched meanwhile starts nothing.
+      const { data } = await clientRef.current.post<RunStatus>(`/${PLUGIN_ID}/runs`, { ...(promptIds ? { promptIds } : {}), demo: settings?.demo });
       wasRunning.current = true;
       setStatus(data);
     } catch (e) {
       toggleNotification({ type: 'danger', message: errorText(e) });
+      changed();
     }
   };
 

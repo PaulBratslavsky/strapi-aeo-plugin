@@ -2,6 +2,8 @@ import { brandStats, likelyRange, names, searchStats, siteStats, untrackedNames,
 
 export interface RunAnswer extends AnswerRow {
   promptText: string;
+  /** The exact model that answered, as the provider reported it. */
+  model?: string | null;
   cost: number | null;
 }
 
@@ -22,6 +24,10 @@ interface Input {
   labels: Record<string, string>;
   /** Prompts that name your own brand, which is then bound to come up. */
   namesOwn: (prompt: string) => boolean;
+  /** Made-up sample answers, not answers from any AI model. */
+  demo?: boolean;
+  /** Calls the run never made, because a model was dropped or the run was stopped, and why. */
+  skipped?: { calls: number; note: string | null };
 }
 
 const pct = (value: number | null) => (value === null ? '–' : `${Math.round(value * 100)}%`);
@@ -29,9 +35,9 @@ const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString('
 const list = (items: string[], word = 'and') => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${word} ${items[items.length - 1]}`);
 const unique = <T>(items: T[]) => [...new Set(items)];
 
-/** Compares only the prompts and AI models that both runs asked, so a changed list does not look like a change in results. */
+/** Compares only the prompts and exact AI models that both runs asked, so a changed list or model does not look like a change in results. */
 function compare(own: BrandRow, answers: RunAnswer[], previous: RunAnswer[]): string | null {
-  const key = (a: RunAnswer) => `${a.provider} ${a.promptId}`;
+  const key = (a: RunAnswer) => `${a.provider} ${a.model ?? ''} ${a.promptId}`;
   const [nowKeys, oldKeys] = [new Set(answers.map(key)), new Set(previous.map(key))];
   const now = answers.filter((a) => oldKeys.has(key(a)));
   const old = previous.filter((a) => nowKeys.has(key(a)));
@@ -41,11 +47,11 @@ function compare(own: BrandRow, answers: RunAnswer[], previous: RunAnswer[]): st
   const [ra, rb] = [likelyRange(hits(old), old.length)!, likelyRange(hits(now), now.length)!];
   const overlap = ra[0] <= rb[1] && rb[0] <= ra[1];
   const same = Math.round(a * 100) === Math.round(b * 100);
-  return `On the questions asked in both this run and the one before, ${own.name} went from ${pct(a)} to ${pct(b)}.${same ? '' : overlap ? ' With this many answers, that could be chance.' : ' That is more than chance would usually explain.'}`;
+  return `On the questions both this run and the one before asked the same AI models, ${own.name} went from ${pct(a)} to ${pct(b)}.${same ? '' : overlap ? ' With this many answers, that could be chance.' : ' That is more than chance would usually explain.'}`;
 }
 
 /** A plain written report of one run. Made from saved answers in code, so it makes no API calls. */
-export function summarize({ brands, answers, failed, previous, labels, namesOwn }: Input): Section[] {
+export function summarize({ brands, answers, failed, previous, labels, namesOwn, demo, skipped }: Input): Section[] {
   const own = brands.find((b) => b.isOwn);
   if (!own || !answers.length) return [];
   const label = (id: string) => labels[id] ?? id;
@@ -151,13 +157,14 @@ export function summarize({ brands, answers, failed, previous, labels, namesOwn 
     sections.push({ title: 'Names you do not track', text: ['These came up too. Add one as a competitor to count it in past answers as well.'], bullets: others.map((o) => `${o.name}: ${many(o.answers, 'answer')}`) });
   }
 
-  const notes = ['These are answers from the AI companies’ APIs. Their apps can answer differently.'];
+  const notes = [demo ? 'These are made-up sample answers from demo mode. No AI model was asked.' : 'These are answers from the AI companies’ APIs. Their apps can answer differently.'];
   const fewest = Math.min(...prompts.map((p) => p.total));
   if (fewest < 10) notes.push(`Some prompts have only ${many(fewest, 'answer')}, so treat results for a single prompt as an early sign.`);
   for (const p of unique(failed.map((f) => f.provider))) {
     const theirs = failed.filter((f) => f.provider === p);
     notes.push(`${many(theirs.length, `${label(p)} call`)} failed, so ${label(p)} counts for less here.`);
   }
+  if (skipped && skipped.calls > 0) notes.push(`${many(skipped.calls, 'call')} ${skipped.calls === 1 ? 'was' : 'were'} never made.${skipped.note ? ` ${skipped.note}` : ''}`);
   const silent = providers.filter((p) => !answers.some((a) => a.provider === p && a.webSearch));
   if (silent.length) notes.push(`${list(silent.map(label))} answered without web search, so no cited pages are counted for it.`);
   const priced = answers.filter((a) => typeof a.cost === 'number');

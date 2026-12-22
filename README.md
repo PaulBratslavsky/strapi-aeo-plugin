@@ -44,7 +44,7 @@ npm run build && npm run develop
 
 Open **AEO Tracker** in the admin menu. Demo mode fills the dashboard with made-up answers and makes no API calls.
 
-You can also switch demo mode on or off in the admin, under **Settings > AEO Tracker > Configuration**, with no restart. Once you use that switch, it decides, and `AEO_DEMO` is ignored.
+You can also switch demo mode on or off in the admin, under **Settings > AEO Tracker > Configuration**, with no restart. Once you use that switch, it decides, and `AEO_DEMO` is ignored. The switch only works while no run is going, because a run keeps the mode it started with. If the mode changes between opening the run dialog and confirming it, nothing is started.
 
 **Then use real answers.** Switch demo mode off there, or take `AEO_DEMO` out of `.env`. Then add your keys to `.env` and restart Strapi:
 
@@ -133,7 +133,7 @@ See them under **Search details** on each saved answer, on **Citations**, and in
 
 **Report** turns one run into a written summary: how often your brand is named, where it does well, where it is missing, the sites that get cited, and what to keep in mind. Pick a run, then print it, copy it or download it as Markdown. The text is put together in code from the saved answers, so it makes no API calls.
 
-It compares a run with the finished run before it, but only on prompts and AI models that both runs asked.
+It compares a run with the finished run before it, but only on prompts and exact AI models that both runs asked. A printed, copied or downloaded report says so itself when it shows demo data or a run that had not finished.
 
 ## Move your setup to another Strapi
 
