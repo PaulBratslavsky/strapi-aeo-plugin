@@ -42,7 +42,7 @@ test('a changed model is not compared, and demo or skipped calls are stated', ()
   const overall = (previous: RunAnswer[]) => find(run(now, { previous }), 'Overall')!.text!.join(' ');
   assert.doesNotMatch(overall([answer('a', 'anthropic', [], { model: 'old' })]), /went from/);
   assert.match(overall([answer('a', 'anthropic', [], { model: 'new' })]), /went from 0% to 100%/);
-  const notes = find(run(now, { demo: true, skipped: { calls: 2, note: 'Claude stopped early.' } }), 'Good to know')!.bullets!.join(' ');
+  const notes = find(run(now, { demo: true, skipped: { calls: 2, note: 'Claude stopped early. {"error":{"code":429}}' } }), 'Good to know')!.bullets!.join(' ');
   assert.match(notes, /made-up sample answers/);
   assert.doesNotMatch(notes, /AI companies/);
   assert.match(notes, /2 calls were never made\. Claude stopped early\./);
