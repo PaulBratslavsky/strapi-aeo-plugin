@@ -44,7 +44,7 @@ npm run build && npm run develop
 
 Open **AEO Tracker** in the admin menu. Demo mode fills the dashboard with made-up answers and makes no API calls.
 
-You can also switch demo mode on or off in the admin, under **Settings > AEO Tracker > Configuration**, with no restart. Once you use that switch, it decides, and `AEO_DEMO` is ignored.
+You can also switch demo mode on or off in the admin, under **Settings > AEO Tracker > Configuration**, with no restart. Once you use that switch, it decides, and `AEO_DEMO` is ignored. The switch only works while no run is going, because a run keeps the mode it started with. If the mode changes between opening the run dialog and confirming it, nothing is started.
 
 **Then use real answers.** Switch demo mode off there, or take `AEO_DEMO` out of `.env`. Then add your keys to `.env` and restart Strapi:
 

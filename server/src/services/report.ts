@@ -75,7 +75,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
       lastId = batch[batch.length - 1].id;
     }
     const time = (r: AnswerRow) => new Date(r.askedAt).getTime();
-    return { brands, prompts, now: rows.filter((r) => time(r) >= start), before: rows.filter((r) => time(r) < start) };
+    return { brands, prompts, demo, now: rows.filter((r) => time(r) >= start), before: rows.filter((r) => time(r) < start) };
   }
 
   return {
@@ -108,7 +108,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
     },
 
     async prompt(id: string, filters: Filters, page: number) {
-      const { brands, prompts, now } = await load({ ...filters, topic: undefined, wording: undefined });
+      const { brands, prompts, now, demo } = await load({ ...filters, topic: undefined, wording: undefined });
       const prompt = prompts.find((p: any) => p.id === id);
       if (!prompt) throw new NotFoundError('Prompt not found');
       const mine = now.filter((a) => a.promptId === id);
@@ -116,7 +116,7 @@ const report = ({ strapi }: { strapi: Core.Strapi }) => {
       const [rows, total] = await answers().findWithCount({
         where: {
           promptId: id,
-          demo: await saved().demo(),
+          demo,
           askedAt: { $gte: new Date(Date.now() - filters.days * DAY).toISOString() },
           ...(filters.provider ? { provider: filters.provider } : {}),
         },

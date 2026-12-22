@@ -60,8 +60,13 @@ const settings = ({ strapi }: { strapi: Core.Strapi }) => {
 
     async setDemo(value: unknown) {
       if (typeof value !== 'boolean') throw new ValidationError('demo must be true or false');
-      await demoStore().set({ value });
-      if (value) await strapi.plugin(PLUGIN_ID).service('runner').fillDemo();
+      const runner = strapi.plugin(PLUGIN_ID).service('runner');
+      // A run keeps the mode it started with, so the switch waits until none is going.
+      await runner.whileIdle(async () => {
+        // Sample answers first: if making them fails, the mode stays as it was.
+        if (value) await runner.fillDemo();
+        await demoStore().set({ value });
+      });
       return list();
     },
 

@@ -40,6 +40,8 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
   let current: Current | null = null;
   let starting = false;
   let filling: Promise<void> | null = null;
+  /** True while demo mode is being switched, so no run starts on a mode that is about to change. */
+  let switching = false;
 
   const docs = (uid: string) => strapi.documents(uid as any) as any;
   const catalog = () => strapi.plugin(PLUGIN_ID).service('catalog');
@@ -173,7 +175,7 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
   /** Sixty days of made-up answers, so demo mode has something to show and to compare with. */
   async function addDemoAnswers() {
     const answers = strapi.db.query(UID.answer as any);
-    if (!(await saved().demo()) || (await answers.count({ where: { demo: true } }))) return;
+    if (await answers.count({ where: { demo: true } })) return;
     const [brands, prompts] = [await catalog().brands(), (await catalog().prompts()).slice(0, DEMO_PROMPTS)];
     const rnd = random(7);
     const rows: any[] = [];
@@ -190,19 +192,34 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
         }
       }
     }
-    for (let i = 0; i < rows.length; i += 25) await answers.createMany({ data: rows.slice(i, i + 25) });
+    try {
+      for (let i = 0; i < rows.length; i += 25) await answers.createMany({ data: rows.slice(i, i + 25) });
+    } catch (error) {
+      // Half a history would pass for a full one next time, so take it out again.
+      await answers.deleteMany({ where: { demo: true, model: 'demo', runId: { $null: true } } }).catch(() => undefined);
+      throw error;
+    }
     strapi.log.info(`[aeo-tracker] Demo mode: added ${rows.length} made-up answers`);
   }
 
   return {
     readyIn,
 
-    async start(options: { trigger: 'manual' | 'schedule'; promptIds?: string[] }) {
+    async start(options: { trigger: 'manual' | 'schedule'; promptIds?: string[]; expectDemo?: boolean }) {
       if (current || starting) throw new ApplicationError('A run is already going');
+      if (switching) throw new ApplicationError('Demo mode is being switched. Try again in a moment.');
       starting = true;
       try {
         // Read once, so a key changed during a run applies from the next one.
         const settings = (await saved().config()) as PluginConfig;
+        // The person confirmed a free demo run or a paid one. Never start the other kind.
+        if (typeof options.expectDemo === 'boolean' && options.expectDemo !== settings.demo) {
+          throw new ApplicationError(
+            settings.demo
+              ? 'Demo mode was switched on since you opened this. Nothing was started. Check and start again.'
+              : 'Demo mode was switched off since you opened this, so this run would make paid calls. Nothing was started. Check and start again.'
+          );
+        }
         const providers = readyIn(settings);
         if (!providers.length) {
           throw new ValidationError(`No AI model is ready. Add an API key under Settings > AEO Tracker.`);
@@ -259,7 +276,19 @@ const runner = ({ strapi }: { strapi: Core.Strapi }) => {
       });
     },
 
-    /** Does nothing when there are demo answers already, or when demo mode is off. */
+    /** Runs a change of demo mode with no run going and none able to start. */
+    async whileIdle<T>(change: () => Promise<T>): Promise<T> {
+      if (current || starting) throw new ApplicationError('A run is going. Stop it or wait for it to finish, then switch demo mode.');
+      if (switching) throw new ApplicationError('Demo mode is already being switched');
+      switching = true;
+      try {
+        return await change();
+      } finally {
+        switching = false;
+      }
+    },
+
+    /** Does nothing when there are demo answers already. */
     async fillDemo() {
       filling ??= addDemoAnswers().finally(() => {
         filling = null;
