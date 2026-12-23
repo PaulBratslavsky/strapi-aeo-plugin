@@ -1,6 +1,6 @@
 {
   "name": "strapi-plugin-aeo-tracker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Track how often AI models name your brand and your competitors, inside the Strapi admin.",
   "keywords": [
     "strapi",
