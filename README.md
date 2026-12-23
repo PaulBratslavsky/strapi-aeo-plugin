@@ -118,6 +118,10 @@ Everything except brands, prompts, API keys and demo mode is set in `config/plug
 
 Under **Settings > Roles**, you can choose who may see the dashboard, who may change prompts and competitors, who may start runs that cost money, and who may manage API keys and demo mode.
 
+## What to do next
+
+The report opens with a short, ranked list of steps: prompts that need a page of yours, outside sites to get mentioned on, pages that were found but not cited, and setup fixes such as a competitor domain to add. The list is worked out from the saved answers by fixed rules, with no AI call, and it is ranked by how many answers each step touches. It tells you where to look first. It does not read your pages or the cited ones.
+
 ## Sites where you are left out
 
 The **Citations** page and the report list the outside sites cited in answers that name a competitor and not you, with the competitors named and the pages cited. A mention on one of those sites is a way into such answers. This is read from the answers. The plugin does not open the cited pages, so it can't tell you what a page says.
