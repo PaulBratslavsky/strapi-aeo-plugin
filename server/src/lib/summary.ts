@@ -1,3 +1,4 @@
+import { nextActions } from './actions';
 import { gapStats, brandStats, likelyRange, names, searchStats, siteStats, untrackedNames, type AnswerRow, type BrandRow } from './stats';
 
 export interface RunAnswer extends AnswerRow {
@@ -168,6 +169,21 @@ export function summarize({ brands, answers, failed, previous, labels, namesOwn,
       title: `${own.name} pages in those searches`,
       text: [`The searches returned a page from ${own.website} in ${search.ownFound} of ${many(search.answers, 'answer')}. ${search.ownCited} of those answers went on to cite one.`],
       bullets: bullets.length ? bullets : undefined,
+    });
+  }
+
+  const actions = nextActions({
+    brands,
+    answers,
+    labels,
+    prompts: prompts.map((p) => ({ text: p.text, total: p.total, hits: p.hits, top: p.top, namesOwn: namesOwn(p.text) })),
+  });
+  if (actions.length) {
+    // Second, right after the headline numbers, so the reader sees what to do before the detail.
+    sections.splice(1, 0, {
+      title: 'What to do next',
+      text: ['Ranked by how many answers each step touches. The list is worked out from the saved answers by fixed rules, with no AI call, so treat it as where to look first.'],
+      table: { head: ['#', 'Do this', 'Why', 'Area'], rows: actions.map((a, i) => [String(i + 1), a.title, a.why, a.area]) },
     });
   }
 
